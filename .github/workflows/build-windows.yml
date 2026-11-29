@@ -46,6 +46,7 @@ jobs:
           name: linux-build
           path: release-files
       - run: chmod +x release-files/Jinxed-Launcher-Linux
+            INSTRUCTIONS.md
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
@@ -54,3 +55,4 @@ jobs:
           files: |
             release-files/Jinxed-Launcher-Windows.exe
             release-files/Jinxed-Launcher-Linux
+            INSTRUCTIONS.md
