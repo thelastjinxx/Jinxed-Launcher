@@ -1,9 +1,9 @@
-name: Build Windows exe
+name: Build and release
 on: [workflow_dispatch, push]
 permissions:
   contents: write
 jobs:
-  build:
+  build-windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -11,14 +11,46 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install pyinstaller
-      - run: pyinstaller --onefile --windowed --name "Jinxed Launcher" jinxed_launcherbeta.py
+      - run: pyinstaller --onefile --windowed --name "Jinxed-Launcher-Windows" jinxed_launcherbeta.py
       - uses: actions/upload-artifact@v4
         with:
-          name: Jinxed-Launcher-exe
+          name: windows-build
           path: dist/*.exe
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y python3-tk
+      - run: pip install pyinstaller
+      - run: pyinstaller --onefile --name "Jinxed-Launcher-Linux" jinxed_launcher2.py
+      - run: chmod +x dist/Jinxed-Launcher-Linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-build
+          path: dist/Jinxed-Launcher-Linux
+
+  release:
+    needs: [build-windows, build-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-build
+          path: release-files
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-build
+          path: release-files
+      - run: chmod +x release-files/Jinxed-Launcher-Linux
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: Jinxed Launcher build ${{ github.run_number }}
-          files: dist/*.exe
+          files: |
+            release-files/Jinxed-Launcher-Windows.exe
+            release-files/Jinxed-Launcher-Linux
