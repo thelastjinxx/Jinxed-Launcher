@@ -1,5 +1,7 @@
 name: Build Windows exe
 on: [workflow_dispatch, push]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: windows-latest
@@ -14,3 +16,9 @@ jobs:
         with:
           name: Jinxed-Launcher-exe
           path: dist/*.exe
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Jinxed Launcher build ${{ github.run_number }}
+          files: dist/*.exe
