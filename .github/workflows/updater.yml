@@ -1,0 +1,32 @@
+name: Build updater
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to attach to"
+        required: true
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            name: Jinxed-Updater-Windows
+            ext: .exe
+          - os: ubuntu-22.04
+            name: Jinxed-Updater-Linux
+            ext: ""
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pyinstaller
+      - run: pyinstaller --onefile --name "${{ matrix.name }}" jinxed_updater.py
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          make_latest: false
+          files: dist/${{ matrix.name }}${{ matrix.ext }}
