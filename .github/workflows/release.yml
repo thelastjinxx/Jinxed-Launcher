@@ -1,0 +1,45 @@
+# Builds standalone Windows + Linux programs and attaches them to a GitHub release.
+# Trigger: push a tag, e.g.  git tag build-24 && git push origin build-24
+name: Build release
+on:
+  push:
+    tags: ["build-*"]
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            launcher: Jinxed-Launcher-Windows
+            updater: Jinxed-Updater-Windows
+            ext: .exe
+          - os: ubuntu-22.04          # older glibc = runs on more Linux distros
+            launcher: Jinxed-Launcher-Linux
+            updater: Jinxed-Updater-Linux
+            ext: ""
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Linux: tkinter + build deps
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y python3-tk tk-dev
+      - run: pip install pyinstaller
+      - name: Build launcher (GUI, no console window)
+        shell: bash
+        run: |
+          pyinstaller --onefile --windowed --name "${{ matrix.launcher }}" jinxed_launcher2.py
+      - name: Build updater (console)
+        shell: bash
+        run: |
+          pyinstaller --onefile --name "${{ matrix.updater }}" jinxed_updater.py
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Jinxed Launcher ${{ github.ref_name }}
+          make_latest: true
+          files: |
+            dist/${{ matrix.launcher }}${{ matrix.ext }}
+            dist/${{ matrix.updater }}${{ matrix.ext }}
