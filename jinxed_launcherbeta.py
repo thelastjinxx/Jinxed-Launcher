@@ -94,7 +94,186 @@ RR20FI/PDGgHg+vAzZ0A3pz0lGZvQfAinnkAWPZt0JkFpwQH+HCEZrPXXRAv6wAO/CIbwK7AYpvSp3zw
 4+vz83MyWQfY2ybgrtgfLGJZFnujf+h7A1cWM7FiiGl8dhXuRAoiRUqp1BZBK3itCkx5ZWv5/Pz8H3DXTh+KDO9zAAAAAElFTkSu
 QmCC
 """
-FONT = "Consolas" if IS_WIN else "DejaVu Sans Mono"
+FONT_B64 = """
+T1RUTwAKAIAAAwAgQ0ZGINL5TsYAAAhsAAAgrkdTVUIAAQAAAAArkAAAAApPUy8yaUyRQwAAARAAAABgY21hcCP1/PsAAATcAAAD
+bmhlYWQOhE/8AAAArAAAADZoaGVhBwoDvgAAAOQAAAAkaG10eJSwAAAAACkcAAACdG1heHAAnVAAAAABCAAAAAZuYW1llHK1RQAA
+AXAAAANscG9zdP+4ADIAAAhMAAAAIAABAAAAAQAAYQCTmV8PPPUAAwPoAAAAANYmBpQAAAAA1iYGlAAA/zgDIAK8AAEAAwACAAAA
+AAAAAAEAAAPo/zgAAAOEAAAAZAMgAAEAAAAAAAAAAAAAAAAAAACdAABQAACdAAAABAKTArwABQAIAooCWAAAAEsCigJYAAABXgAy
+ASwAAAAACAAAAAAAAAAAAAADAAAAAAAAAAAAAAAAVUtXTgCgACAmZgMg/zgAyAPoAMgAAAABAAAAAAH0ArwAAAAgAAAAAAAUAPYA
+AQAAAAAAAAAhAAAAAQAAAAAAAQAJACEAAQAAAAAAAgAEACoAAQAAAAAAAwAZAC4AAQAAAAAABAAOAEcAAQAAAAAABQA8AFUAAQAA
+AAAABgAOAJEAAQAAAAAACAAQAJ8AAQAAAAAACQAMAK8AAQAAAAAADQAXALsAAwABBAkAAABCANIAAwABBAkAAQASARQAAwABBAkA
+AgAIASYAAwABBAkAAwAyAS4AAwABBAkABAAcAWAAAwABBAkABQB4AXwAAwABBAkABgAcAfQAAwABBAkACAAgAhAAAwABBAkACQAY
+AjAAAwABBAkADQAuAkhDb3B5cmlnaHQgqSAyMDE3IGJ5IEphY29iIERlYm9uby5NaW5lY3JhZnRCb2xkMS4wMDA7VUtXTjtNaW5l
+Y3JhZnQtQm9sZE1pbmVjcmFmdCBCb2xkVmVyc2lvbiAxLjAwMDtQUyAwMDEuMDAwO2hvdGNvbnYgMS4wLjg4O21ha2VvdGYubGli
+Mi41LjY0Nzc1TWluZWNyYWZ0LUJvbGRKREdyYXBoaWNzIEZvbnRzSmFjb2IgRGVib25vRnJlZSBmb3IgQ29tbWVyY2lhbCBVc2UA
+QwBvAHAAeQByAGkAZwBoAHQAIACpACAAMgAwADEANwAgAGIAeQAgAEoAYQBjAG8AYgAgAEQAZQBiAG8AbgBvAC4ATQBpAG4AZQBj
+AHIAYQBmAHQAQgBvAGwAZAAxAC4AMAAwADAAOwBVAEsAVwBOADsATQBpAG4AZQBjAHIAYQBmAHQALQBCAG8AbABkAE0AaQBuAGUA
+YwByAGEAZgB0ACAAQgBvAGwAZABWAGUAcgBzAGkAbwBuACAAMQAuADAAMAAwADsAUABTACAAMAAwADEALgAwADAAMAA7AGgAbwB0
+AGMAbwBuAHYAIAAxAC4AMAAuADgAOAA7AG0AYQBrAGUAbwB0AGYALgBsAGkAYgAyAC4ANQAuADYANAA3ADcANQBNAGkAbgBlAGMA
+cgBhAGYAdAAtAEIAbwBsAGQASgBEAEcAcgBhAHAAaABpAGMAcwAgAEYAbwBuAHQAcwBKAGEAYwBvAGIAIABEAGUAYgBvAG4AbwBG
+AHIAZQBlACAAZgBvAHIAIABDAG8AbQBtAGUAcgBjAGkAYQBsACAAVQBzAGUAAAADAAAAAwAAASIAAQAAAAAAHAADAAEAAAEiAAAB
+BgAAAAAAAAAAAAAAeAAAAHgAAAAAAAAAAAAAAAAAAAAAAAB4YHZne4qVd2prZn5dcFxoUlNUVVZXWFlaW15fgoCBYpQBBQYICQoL
+DA0ODxAREhQWFxgZGhsdHh8gIW5pb5pzACIoKSssLzAxMjU2Nzg5O0FCQ0RFRktMTU5QbJlthQACAwcAEwAcIyUkAAAmKgAALS4z
+ADQAOjw/PT4AR0pISQAAeX2XZZYAmAAAAAAABBWHgwAAAAAAiAAAAAAAUSdAY2GGiXyEAHR1AAAAAAAAAAByAAAAAH8ATwAAAAAA
+AAAAZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAnAAAAAAEAkwAAABYAEAABQAYAC8AQwBPAFUAXwBlAGkAbwB1AH4ApACnAK4A
+sQC4ALsAvwDHANEA2ADcAOIA5wDrAO4A9AD8AP8BkgOpIBQgIiIRIhoiHiJIIwImPCZAJkImYCZjJmb//wAAACAAMABEAFAAVgBh
+AGYAagBwAHYAoQCnAKsAsQC2ALsAvwDEANEA2ADcAOAA5QDqAO0A8QD2AP8BkgOpIBQgIiIRIhoiHiJIIwImOiZAJkImYCZjJmX/
+/wAAAAAAAP/GAAAAAP/JAAD/0QAAAAD/8AAA/9IAAP+6/6QAAP9C/z3/QAAAAAD/Q/9GAAAAAP9Q/ur8qOBe4EPed95v3mnePN2Z
+2lHaTtpN2jDaLtotAAEAWAB2AJwAAACwAMIAAADIAAAA0ADgAAAA5AAAAOgAAAAAAOgAAAAAAAAA6ADsAAAAAADsAPIAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHgAYAB2AGcAewCKAJUAdwBqAGsAZgB+AF0AcABcAGgAUgBTAFQAVQBWAFcAWABZ
+AFoAWwBeAF8AggCAAIEAYgCUAAEABQAGAAgACQAKAAsADAANAA4ADwAQABEAEgAUAB0AHgAfACAAIQBuAGkAbwCaAHMAIgAoACkA
+KwAsADUANgA3ADgAOQA7AEsATABNAE4AUABsAJkAbQCFAGEAeQB9AHoAdACGAHEAmACWAGQAnAACAAMABAAHACUAIwAkACYAJwAq
+ADoAPwA8AD0APgB/AEAASgBHAEgASQAAAAMAAAAAAAD/tQAyAAAAAAAAAAAAAAAAAAAAAAAAAAABAAQCAAEBAQ9NaW5lY3JhZnQt
+Qm9sZAABAQEi+A8A+CsB+CwC+BQEi/tc+bT5UAUcBQQPHAYfEZwcHMUSABIBAQgPGiIrMjs/Qk5UWV1iaW6ToXVuaTAzQTl1bmkw
+MEFEYXBwcm94ZXF1YWxpbmZpbml0eXNtaWxlZmFjZXJhZGljYWxzdW1tYXRpb25tYWxlc3VuaW52c21pbGVmYWNlZmVtYWxlc3Bh
+ZGVjbHViaGVhcnRkaWFtb25kaG91c2VDb3B5cmlnaHQgXChjXCkgMjAxNyBieSBKYWNvYiBEZWJvbm8uTWluZWNyYWZ0IEJvbGQA
+fwIAAQAFACUAKgAuADIANgA+AEIASABPAFQAWABcAGYAbAB6AH4AggCFAJkAnQChAKUArACxALUAuQDAAMUAyQDOANIA1QDcAOIA
+5gDzAPcA+wD+AQsBFgEbASABKQEyATgBPAFBAUYBSgFOAVIBWgFeAWgBbwF1AXwBgQGSAZoBogGnAasBtQG6AcABxQHMAdAB3wHj
+AecB7gHzAfkB/QICAgYCCgIOAhECGAIbAh8CJgItAjICNwI7Aj8CSwJUAlgCXgJjAmgCbgJ2AnsCgAKHAowCkQKVAp4CqAKuArIC
+ugLDAsoCzwLWAtsC4QLnAusC7wLzAvgC/QMBAwYDCwMPiyAKC2wd91zvAYv3XPdc91wlCvwkFvdcJycnJwacHRX7XFUKKR11HQsn
+JAoLiysdC4EKBg4Bi/dcA/dcCzAdMh0V+1wiHQv8JFsd+1wL/OxTHQs5Cu8LJ0UKC++L7xLv74v3XAstCvfAIQqL74vvi++L74vv
+Eu/vC/tcJws0CgcLFSUdBxNWbR3vBxOukAr7XAT7wPtcZh07HQYLOh0nC++NHQs1HfwkWwoL7+82HQv3XDIKJ/fAC/tc+1w/HQst
+HYvvC+9nCgv7XPdcCxVKHQsnOR3vhR38JAYLmArvJwcLdAoHCyD3XPdcSR37XPfABg7vjQoLJyfvC+8yCovvi++L74vvi++L7wsB
+jAoD98BUHfvACz4d91wL91zv7wv4JD0d+1z7XAsmCovvi++L7wsDKQonJwtJCgcLhh347AuZHXUdC4kdBwtxHQYL+CQVCycV/IiI
+HQcOJ/tcC34KE5ZCHROu7wuLfApfHe8LPwrv7xIL7+/v7+/vC/tc+CQL7xLv7/dc91wTuPjscQr7XAv7XP1QhB0GDu8B91z3XAML
++Ih7HQvv+IgLXQp0CieNChOUCz8Ki+8LJB0S7+8L91z3wAsoChNY+IgL98AHDu+L74vvi/dci++L74vvCzcdRx3vJh0LJycnJycn
+C/dcNh0Li+/3XO8LiR0nC+/vjAoLeB3vCxV6Cgsn+OwL7wYOix3v91zvCydyHfwk7wsV+8A6HQYLhItgHe8BC+8n91wL+1z7XAue
+HScL98AVCxO47/yI/VD3XPgkC/dcA/gkgR0nC4uGCguL74vvJwueHftcC3EK/CQL91zvi+8Li++LbQon7wtrCnkKCycKewoL7wGL
++OwDCxOtAO8L91z4iAvvVAoLewrv7wGL91wL74v3XIvvEu/vC3kK+CQHDvtcBws6HQcTXu/vC++L91yL7+/vC5sK/OzvJwuWHXoK
+C++Lmh2L7wvv7+9HHe8GE6oAC+8GE5JACxU1CgvvnAoLJ0IKC+9bCu8L91wn7wvvngoL91z7wAvv91wDC+8n7wsBACIAAK0AAK8A
+AIoAACMBALEAACUKALoAADAAAI0AADEFAMMAADcEAEIAAMgBAMsBAJAAAEMBAM4AAEUBANABAEcDANMBAEsEANcAAFAAANgDAJMA
+AFEFAN4DAFcDAOMAAFsAAYcAABEJAA8AAA0AABsBAAIAAGAAACAAAHsAAHIAAHQAAAsAAAQAABAAAD0AAAkBAFwAAF4AADwAAD4A
+AA4AAYgAAIkAAEAAAGoAAHgAAAMAAGgAAAEAAGEAAGcAAAUAAGUAAGIAAAwAAJ8AAB4BAB0AAJwAAYkAAF8AAJcAAYoAAY0AAYwA
+AAYAAYsAAZAAAY8AAZEAAY4AAZIDACEAAAcAAHMAAGYAAKUAAF0AAD8AAZYAAIUAAJ0CAAEABAAcAE4AcgCNAJ8AwQDdAP8BGAEr
+AUsBUQFmAYEB0AHlAfACAQIhAjECMwJLAmcChQK6As8C3gL5AxkDKwNmA5ED3wP4BBsETQRzBI4ErwTNBPQFFAUzBUQFZwV6BZYF
+twXLBdwF7QX8BhYGRAZRBl8GagaDBqMG0AbwBxYHPQeAB5wHvwfhCAMIHQglCDYIZwh0CIQIsQjGCPwJFwk2CVYJcgl0CYsJ0AoL
+Cj4KbQqpCtULBQs6C0oLVgtlC3sLjguaC+IMKAwqDCwMUwxsDLUM/A02DVwNjQ27Dc4N4w3lDe8N8Q33DggOGA49DloOXA6IDpsO
+1Q8ADygPPg9SD2EPuBAPECkQaxCXEKoQ2hEJESsRmBHpEjoSyhMKE0QTbBOQE8IT4RQGFD0UZxSVFPEVBRUpFUwVaPwrDvgk7+/v
+AYv3XPdc91xOHfzshB347AcnHffA7+/vi+8SIB0TuPjsWQoHE9gnjR0TuDQKJyf8iPdc98CcHYgdJ+8HVh1wHRPYRR0OUQrv7xKL
+91yOChPo+CRPHRP0bwoVVgonJ/wkIAo+HfgkBycdi1QK7++GHfgkJwr3XJYK/Oz47O/7XPfAmx0OYh2L7xKL91xXHfyI/VD4iDMd
+i++LVAo6ChOsWAoTnFYKJyf8iO9EChNcOB0TnFYdmgoHDvtc7+/v+CQ6ChPsWAoT3FYKJyf8iO9XCpoKBw6LYB3vAYv3XPdc7wMi
+Cu/8iP1Q+IhsCvtc/IgV+1z4iCEKi1QK7+/vgwr4JO/87P1Q+OxWCp0K73oKDoodA/jscQr87JEK7/tc7/gkBg6LVArv7+8B7+92
+Cu8ViAqWCvyI7yd7Cu/4JPvAJ0MdDkwdPh1dHXcdnR33wO8V+Ijv7/wkJ5YK+CQyCovvRgoTsPjscQr7XPzsegoTcDEdE7An+CRH
+HYwKi++L74vvi+8Si0sdi+8TABMV+IhmChMtOB0TFScHExYnBhMuggoTFfdc+1z9UI0KEy57CgcTTicHE03vBhOt+8BkHScHE03v
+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
+HQcT4HodJ1sKnh1VCve5J+/3XEsdAWQdA/lQVB37XHAKdAorCid5HXodJ1sK7ydVCve5i/lQ/CT3wBLv91yL74v3XBMAE2j47EkK
+J+/7XC8KJwcTkHod7+8GE0jv7++JHQYO97n3wO8B98DvA/jsVB3vJ+8n7ycnah3vfwrv7++THfe5i4kd7+8Bi/dcnQoD+Oz47BWW
+CvyIUR2ICgf8iBb3wEUKBg6DHe/vEu/vi20KE51fHe/vBhOa+1zv74AdJycnhwonBxOtJwYTTTgKE61bCu8nB/vAFu/vJwcO+B33
+wHMd91wTvPm0cQr9UAYTXDgKE7wnnB33XPjs7/zsjQr87FQdax0OMwr3XO8Tq4BoCvyIBhOVgCsKKgoTq4A3HQcTU4BwCm4KE6uA
+Qx0nBPdcJ3oKDkEKEovvjwoTmoD3XFQdE6qA+1zv7wcTqYDvBhOZgO/v7wcTmoD8JCcGE1mAbwoVJwYTlYCCChNUgO8HE1qAJ/dc
+RQoGE1SA7wYTpYAnewonB+97HRNqgPvA72Yd+2OMClQKJh35UJYdXgr7wPdcZh34JDwdE6j4iGYKE2jvBxNQJ2QKBhNoJwYTqCMd
+E2hFHROoQB1sHRLv74v3XIvvE+hfHe8HE9AnZAoGE+gnLB347PfABjQdDoT7XO+L7xJ+ChNg+CQWegoToCf7XDodBxNgRx0eoDf/
+DAmLDAv5UBT4jxWcEwB/AgABAAgADAARABUAGgAlAC4AMgA7AEAARABIAE4AVABdAGEAaQBxAHQAewB/AIQAjQCSAJcAnACgAKUA
+qwCvALMAtwDBAMYAygDRANYA2gDkAOkA7gDyAPYA/gELARQBGQEgAScBKwEvATQBOAE9AUEBTgFVAVoBYAFkAWsBcwF4AXwBigGX
+AaABpQGpAa0BsQG2AbsBwQHHAcwB0QHXAdsB4AHlAekB8wH7Af8CAwILAg8CEwIYAhwCIAInAiwCMgI2AjsCQQJFAkoCTgJTAlgC
+XQJiAmkCcAJ5An0CgQKKAo8ClQKaAp0CoAKmAqsCsQK1AroCvgLDAsgCzQLSAtb3XPdc91wL91wGDviIJwoLLwoHCycnjQoLTh38
+iO8n+CRsCguL74v3XIuLHQv47BULi+8Si/dcfgoLIgpWCgsrCgcLJ0YdCygdWwoGDjUKFftcC18KB/tc+8AyHSwd7wuL7xLv734K
+CxVWCjYKBycd7wcOi++L7y8dC2QK7wv7XPvACycn+8BRHVMKCwEgHQMLQgrvBwvvi+/vC+8wCgs3CvjsC/dcBvtcC1YKBwsVKh0L
+i2oKC4tgHe8B7+/3XAskHYvvCydWHQvoMwqLhAoLJ/gkBwsn+8ALi+8S7+/3XPdcC3sKNwoLgwr7XAtZCicLbx0GC2UdVB0TuO8L
+NwqIChXv/Ij8iPdcC/fAUB34JBWSCmMdi+8L/CQ1HfvAC/fANQrvBwtLHe8L70UdC/gk91wL7/fAC+/v73Id7/wkCzUd+1w6He/v
+bwpWHQv4JPiIWgoLeAr7XAsV91yeCgsn+IgLBjAdFXUKCwcTlCcGE6wLPAonFQsniAoL+1w6HQcTTO8HE0qHCguYHfjs91z7XFYd
+7wYL+OwE98B0CgYL+VB2HQvvMB0L7ycyCviIFQs7CnEKC/dchR0LJwYTrQAL74wKi+8L91xTCgvvYB0HC/dcJ/dcC3AKBwv3wPtc
+C+/v7ycL+VAVCycHE1rvBxNkdB2PCu/vEu/vC+/7wAsiHScL91z3XAP3XAuFCgcLJwrvC/wk91wL+1wGC/gk7wvv7+/vXh0L+Oxj
+Cgv3XO8TAAsneh0L+1xGHQv7XO/3XAsnJwcLJh0nCgvvfh0L91x5HQvvEwAAC+8GE6oL+Ij4JAvvEoIdEwAL+OxxCnkdC/jscQr8
+7PtcC4v3wAv3XAcLi/dci/dcEwALi+8kHQsnFoEKBgv9UGsKCyodDhVAHScGE5MACxOUgO8L7/yIJycL70sdC/jsZgoLeR0VC/iI
+91wL+Oz7XAv8JCfvC/fA91wL7ycGCwAAAGQAAAK8AAACvAAAArwAAAK8AAACvAAAArwAAAK8AAACvAAAArwAAAK8AAACvAAAArwA
+AAH0AAACvAAAArwAAAK8AAACvAAAArwAAAK8AAACvAAAArwAAAK8AAACvAAAArwAAAK8AAACvAAAArwAAAK8AAACvAAAArwAAAK8
+AAACvAAAArwAAAK8AAACvAAAArwAAAK8AAACvAAAArwAAAK8AAACvAAAArwAAAK8AAACvAAAArwAAAK8AAACWAAAArwAAAK8AAAB
+LAAAAZAAAAH0AAACvAAAAlgAAAGQAAACvAAAArwAAAK8AAACvAAAArwAAAK8AAACvAAAArwAAAK8AAACvAAAArwAAAK8AAACvAAA
+AfQAAAK8AAACvAAAArwAAAK8AAACvAAAArwAAAK8AAACvAAAArwAAAK8AAACvAAAArwAAAK8AAACvAAAArwAAAK8AAACvAAAArwA
+AAK8AAACvAAAArwAAAK8AAABLAAAASwAAAEsAAABLAAAASwAAAEsAAACvAAAArwAAAGQAAABkAAAAlgAAAK8AAACvAAAArwAAAJY
+AAACWAAAAlgAAAJYAAAB9AAAAfQAAAK8AAABkAAAArwAAAK8AAACvAAAArwAAAJYAAABkAAAAZAAAAJYAAAB9AAAArwAAAK8AAAC
+vAAAArwAAAK8AAACvAAAAlgAAAJYAAACvAAAAyAAAAMgAAACvAAAA4QAAAK8AAADhAAAArwAAAOEAAADhAAAA4QAAAK8AAADhAAA
+AyAAAAMgAAADIAAAAyAAAAMgAAACvAAAA4QAAAK8AAACvAAAASwAAAK8AAACvAAAAfQAAAABAAAAAAAAAAAAAA==
+"""
+
+def ensure_font():
+    """Writes the bundled 'Minecraft' bold font and registers it so Tk can use it by name.
+    Falls back to a normal system font if anything goes wrong (e.g. fontconfig missing)."""
+    fallback = "Consolas" if IS_WIN else "DejaVu Sans Mono"
+    try:
+        ROOT.mkdir(parents=True, exist_ok=True)
+        data = base64.b64decode(FONT_B64)
+        dest = ROOT / "Minecraft-Bold.otf"
+        if not dest.exists() or dest.stat().st_size != len(data):
+            dest.write_bytes(data)
+        if IS_WIN:
+            import ctypes
+            FR_PRIVATE = 0x10   # this process only: no admin needed, nothing added to the system font list
+            if not ctypes.windll.gdi32.AddFontResourceExW(str(dest), FR_PRIVATE, 0):
+                return fallback
+        else:
+            fonts_dir = Path.home() / ".local" / "share" / "fonts"
+            fonts_dir.mkdir(parents=True, exist_ok=True)
+            user_copy = fonts_dir / dest.name
+            if not user_copy.exists() or user_copy.stat().st_size != len(data):
+                user_copy.write_bytes(data)
+                subprocess.run(["fc-cache", "-f", str(fonts_dir)], capture_output=True, timeout=30)
+        return "Minecraft"   # the family shared by all weights; only Bold is bundled, so this is the bold face
+    except Exception:
+        return fallback
+
+
+FONT = ensure_font()
 
 def palette(h):
     """Dark-mode palette tinted by an accent hue (0-359)."""
@@ -136,7 +315,7 @@ OPT_MODS = [
 ]
 
 DEFAULT_CFG = {
-    "hue": 350, "hide_logs": False, "version": "1.21.11", "loader": "fabric", "snapshots": False,
+    "hue": 350, "hue2": 50, "hide_logs": False, "version": "1.21.11", "loader": "fabric", "snapshots": False,
     "profile": "Balanced", "ram": 4096, "java": "", "jvm_args": "", "gamemode": True, "gpu": False,
     "opt_sel": [m[0] for m in OPT_MODS], "installed": {}, "ms_client_id": "",
     "account": {"type": "offline", "name": "Player"},
@@ -374,7 +553,7 @@ def fmt_count(n):
 
 
 def mod_hit_line(h, installed):
-    mark = "✓" if h.get("slug") in installed or h.get("project_id") in installed else " "
+    mark = "x" if h.get("slug") in installed or h.get("project_id") in installed else " "
     return "%s %-26.26s %6s  %s" % (mark, h.get("title", "?"), fmt_count(h.get("downloads", 0)),
                                     (h.get("description") or "")[:70])
 
@@ -671,7 +850,7 @@ def auth_for_launch(cfg, log):
     a = cfg["account"]
     if a.get("type") == "ms":
         if a.get("expires", 0) < time.time() + 300:
-            log("Refreshing Microsoft login…")
+            log("Refreshing Microsoft login...")
             ms = MSAuth(cfg["ms_client_id"])
             a = ms.finish(ms.refresh(a["refresh"]))
             cfg["account"] = a
@@ -698,7 +877,7 @@ class Core:
         todo = [t for t in tasks if not Path(t[1]).exists()]
         if not todo:
             return
-        self.log("Downloading %d %s…" % (len(todo), label))
+        self.log("Downloading %d %s..." % (len(todo), label))
         done = [0]
         lock = threading.Lock()
 
@@ -1009,6 +1188,88 @@ class Bar(tk.Canvas):
             rrect(self, 1, 2, 1 + (w - 2) * self.f, 10, 4, fill=T["accent"], outline="")
 
 
+
+def gradient_colors(h1, h2, n):
+    """n hex colours blending the accent colour at hue h1 into the one at hue h2 (short way round the wheel)."""
+    d = ((h2 - h1 + 180) % 360) - 180   # shortest signed distance, so the gradient never goes the long way around
+    return [palette(h1 + d * i / max(1, n - 1))["accent"] for i in range(n)]
+
+
+class GradientBar(tk.Canvas):
+    """Non-interactive strip showing (or decorating with) the gradient between two accent hues."""
+    def __init__(self, master, T, hue1, hue2, height=22, bg=None):
+        super().__init__(master, height=height, bg=bg or T["bg"], highlightthickness=0)
+        self.hue1, self.hue2 = hue1, hue2
+        self.bind("<Configure>", lambda e: self.draw())
+
+    def set_hues(self, hue1, hue2):
+        self.hue1, self.hue2 = hue1, hue2
+        self.draw()
+
+    def draw(self):
+        self.delete("all")
+        w, h = self.winfo_width(), self.winfo_height()
+        if w < 8:
+            return
+        n = max(2, int(w / 4))
+        cols = gradient_colors(self.hue1, self.hue2, n)
+        for i, col in enumerate(cols):
+            self.create_rectangle(i * w / n, 0, (i + 1) * w / n + 1, h, outline="", fill=col)
+
+
+class Avatar(tk.Canvas):
+    """Small circular avatar showing the account's initial, tinted with the accent colour."""
+    def __init__(self, master, T, letter, size=34):
+        super().__init__(master, width=size, height=size, bg=T["panel"], highlightthickness=0)
+        self.T, self.letter, self.size = T, letter, size
+        self.draw()
+
+    def draw(self):
+        self.delete("all")
+        s = self.size
+        self.create_oval(1, 1, s - 1, s - 1, fill=self.T["accent"], outline="")
+        self.create_text(s / 2, s / 2, text=self.letter, fill="#ffffff", font=(FONT, 12, "bold"))
+
+
+class HeroCard(tk.Canvas):
+    """Big banner: a two-colour gradient background, a title/subtitle, and a PLAY button."""
+    def __init__(self, master, T, hue1, hue2, title, subtitle, button_text, on_play, height=180):
+        super().__init__(master, height=height, bg=T["bg"], highlightthickness=0, cursor="hand2")
+        self.T = T
+        self.hue1, self.hue2 = hue1, hue2
+        self.title, self.subtitle, self.button_text = title, subtitle, button_text
+        self.on_play = on_play
+        self._btn_box = (0, 0, 0, 0)
+        self.bind("<Configure>", lambda e: self.draw())
+        self.bind("<Button-1>", self._click)
+
+    def _click(self, e):
+        x1, y1, x2, y2 = self._btn_box
+        if x1 <= e.x <= x2 and y1 <= e.y <= y2:
+            self.on_play()
+
+    def draw(self):
+        self.delete("all")
+        w, h = self.winfo_width(), self.winfo_height()
+        if w < 20:
+            return
+        n = max(2, int(w / 4))
+        cols = gradient_colors(self.hue1, self.hue2, n)
+        for i, col in enumerate(cols):
+            self.create_rectangle(i * w / n, 0, (i + 1) * w / n + 1, h, outline="", fill=col)
+        pad = 24
+        self.create_text(pad + 1, pad + 1, text=self.title, anchor="nw", fill="#000000", font=(FONT, 20, "bold"))
+        self.create_text(pad, pad, text=self.title, anchor="nw", fill="#ffffff", font=(FONT, 20, "bold"))
+        self.create_text(pad + 1, pad + 37, text=self.subtitle, anchor="nw", fill="#000000", font=(FONT, 10))
+        self.create_text(pad, pad + 36, text=self.subtitle, anchor="nw", fill="#f0f0f0", font=(FONT, 10))
+        bw, bh = 150, 44
+        x1, y1 = pad, h - pad - bh
+        x2, y2 = x1 + bw, y1 + bh
+        self._btn_box = (x1, y1, x2, y2)
+        rrect(self, x1, y1, x2, y2, bh / 2, fill="#ffffff", outline="")
+        self.create_text((x1 + x2) / 2, (y1 + y2) / 2, text=self.button_text, fill="#1a1a1a", font=(FONT, 13, "bold"))
+
+
 class HueBar(tk.Canvas):
     """Rainbow strip: click or drag to choose the accent hue."""
     def __init__(self, master, T, hue, on_drag, on_commit):
@@ -1060,8 +1321,8 @@ class App:
         except Exception:
             self.icon = self.logo = None
         self.root.title("Jinxed Launcher")
-        self.root.geometry("960x700")
-        self.root.minsize(820, 600)
+        self.root.geometry("1360x780")
+        self.root.minsize(1200, 680)
         self.q = queue.Queue()
         self.core = Core(log=lambda s: self.q.put(("log", s)),
                          progress=lambda f, t: self.q.put(("prog", (f, t))))
@@ -1128,7 +1389,7 @@ class App:
         self.page = page
         if page != "Account":
             self.show_id = False
-        if self._built_hue != self.cfg["hue"]:
+        if self._built_hue != (self.cfg["hue"], self.cfg["hue2"]):
             self.build()          # colours changed: everything has to be redrawn
         else:
             self.swap_content()   # normal case: keep the sidebar, replace only the page
@@ -1197,7 +1458,7 @@ class App:
             w.destroy()
         self.logbox = self.bar = self.status_lbl = self.acct_lbl = None
         T = self.T = palette(self.cfg["hue"])
-        self._built_hue = self.cfg["hue"]
+        self._built_hue = (self.cfg["hue"], self.cfg["hue2"])
         self.root.configure(bg=T["bg"])
         st = ttk.Style()
         st.theme_use("clam")
@@ -1211,21 +1472,47 @@ class App:
         self.root.option_add("*TCombobox*Listbox.selectBackground", T["accent"])
         self.root.option_add("*TCombobox*Listbox.selectForeground", "#ffffff")
 
-        side = tk.Frame(self.root, bg=T["panel"], highlightbackground=T["line"], highlightthickness=1, width=210)
-        side.pack(side="left", fill="y", padx=(12, 6), pady=12)
-        side.pack_propagate(False)
+        outer = tk.Frame(self.root, bg=T["bg"])
+        outer.pack(fill="both", expand=True, padx=12, pady=12)
+
+        top = tk.Frame(outer, bg=T["panel"], highlightbackground=T["line"], highlightthickness=1, height=64)
+        top.pack(side="top", fill="x")
+        top.pack_propagate(False)
+
+        left = tk.Frame(top, bg=T["panel"])
+        left.pack(side="left", padx=(16, 4), pady=8)
         if self.logo:
-            tk.Label(side, image=self.logo, bg=T["panel"]).pack(anchor="w", padx=18, pady=(16, 0))
-        tk.Label(side, text="J I N X E D", bg=T["panel"], fg=T["accent"], font=(FONT, 13, "bold")).pack(anchor="w", padx=18, pady=(6, 0))
-        tk.Label(side, text="LAUNCHER  v" + APP_VER, bg=T["panel"], fg=T["text"], font=(FONT, 11)).pack(anchor="w", padx=18, pady=(0, 12))
+            tk.Label(left, image=self.logo, bg=T["panel"]).pack(side="left", padx=(0, 8))
+        titles = tk.Frame(left, bg=T["panel"])
+        titles.pack(side="left")
+        tk.Label(titles, text="J I N X E D", bg=T["panel"], fg=T["accent"], font=(FONT, 13, "bold")).pack(anchor="w")
+        tk.Label(titles, text="LAUNCHER  v" + APP_VER, bg=T["panel"], fg=T["dim"], font=(FONT, 9)).pack(anchor="w")
+
+        nav = tk.Frame(top, bg=T["panel"])
+        nav.pack(side="left", padx=12)
+        nav_labels = {"Appearance": "Theme"}   # the full page name is still used for dispatch/state; only the button text is shortened
         self.nav = {}
         for n in self.PAGES:
-            self.nav[n] = Pill(side, T, n, lambda n=n: self.show(n), bg=T["panel"], active=(n == self.page), anchor="w")
-            self.nav[n].pack(fill="x", padx=12, pady=3)
-        tk.Label(side, text="Dark  |  accent hue %d" % self.cfg["hue"], bg=T["panel"], fg=T["dim"], font=(FONT, 9)).pack(side="bottom", anchor="w", padx=18, pady=(0, 16))
+            self.nav[n] = Pill(nav, T, nav_labels.get(n, n), lambda n=n: self.show(n), bg=T["panel"],
+                               active=(n == self.page), width=108, height=34)
+            self.nav[n].pack(side="left", padx=3)
 
-        self.holder = tk.Frame(self.root, bg=T["bg"])
-        self.holder.pack(side="left", fill="both", expand=True, padx=(6, 16), pady=14)
+        acct = tk.Frame(top, bg=T["panel"], cursor="hand2")
+        acct.pack(side="right", padx=16)
+        acct_name = self.cfg["account"].get("name", "Player")
+        who = tk.Frame(acct, bg=T["panel"])
+        tk.Label(who, text=acct_name, bg=T["panel"], fg=T["text"], font=(FONT, 10, "bold")).pack(anchor="w")
+        tk.Label(who, text="Manage account", bg=T["panel"], fg=T["accent"], font=(FONT, 9)).pack(anchor="w")
+        avatar = Avatar(acct, T, (acct_name[:1] or "P").upper())
+        avatar.pack(side="left", padx=(0, 8))
+        who.pack(side="left")
+        for w in (acct, avatar, who, *who.winfo_children()):
+            w.bind("<Button-1>", lambda e: self.show("Account"))
+
+        GradientBar(outer, T, self.cfg["hue"], self.cfg["hue2"], height=4).pack(fill="x")
+
+        self.holder = tk.Frame(outer, bg=T["bg"])
+        self.holder.pack(side="top", fill="both", expand=True, pady=(10, 0))
         self.content = tk.Frame(self.holder, bg=T["bg"])
         self.content.place(x=0, y=0, relwidth=1, relheight=1)
         getattr(self, "page_" + self.page.lower())(self.content)
@@ -1252,37 +1539,56 @@ class App:
     # ── pages
     def page_play(self, p):
         T = self.T
-        self.header(p, "Play", "launch the game")
-        tk.Label(p, text="Profile: %s  |  %d MB  |  %s" % (self.cfg["profile"], self.cfg["ram"], self.cfg["loader"].title()),
-                 bg=T["bg"], fg=T["dim"], font=(FONT, 9), anchor="w").pack(fill="x", pady=(0, 4))
         a = self.cfg["account"]
-        tk.Label(p, text="Account: %s (%s)  |  Instance: %s" % (
-                     a.get("name", "Player"), "Microsoft" if a.get("type") == "ms" else "Offline", self.cfg["instance"]),
-                 bg=T["bg"], fg=T["dim"], font=(FONT, 9), anchor="w").pack(fill="x", pady=(0, 4))
-        r = self.row(p, "Instance")
+        name = a.get("name", "Player")
+        ids = self.version_ids()
+        cur = self.cfg["version"] if self.cfg["version"] in ids else (ids[0] if ids else self.cfg["version"])
+        self.cfg["version"] = cur
+
+        hero_sub = "%s  |  %s  |  %d MB" % (self.cfg["loader"].title(), self.cfg["profile"], self.cfg["ram"])
+        HeroCard(p, T, self.cfg["hue"], self.cfg["hue2"], "Minecraft " + cur, hero_sub,
+                 "WORKING..." if self.busy else "PLAY", self.play).pack(fill="x", pady=(0, 12))
+
+        cards = tk.Frame(p, bg=T["bg"])
+        cards.pack(fill="x", pady=(0, 10))
+
+        def stat_card(master, title, value):
+            c = tk.Frame(master, bg=T["card"], highlightbackground=T["line"], highlightthickness=1)
+            tk.Label(c, text=title, bg=T["card"], fg=T["dim"], font=(FONT, 9)).pack(anchor="w", padx=12, pady=(10, 0))
+            tk.Label(c, text=value, bg=T["card"], fg=T["accent"], font=(FONT, 13, "bold")).pack(anchor="w", padx=12, pady=(0, 10))
+            return c
+
+        stat_card(cards, "Instance", self.cfg["instance"]).pack(side="left", fill="both", expand=True, padx=(0, 6))
+        stat_card(cards, "Account", "%s (%s)" % (name, "Microsoft" if a.get("type") == "ms" else "Offline")
+                  ).pack(side="left", fill="both", expand=True, padx=6)
+        stat_card(cards, "Snapshots", "On" if self.cfg["snapshots"] else "Off").pack(
+            side="left", fill="both", expand=True, padx=(6, 0))
+
+        settings = tk.Frame(p, bg=T["card"], highlightbackground=T["line"], highlightthickness=1)
+        settings.pack(fill="x", pady=(0, 10))
+        inner = tk.Frame(settings, bg=T["card"])
+        inner.pack(fill="x", padx=14, pady=10)
+
+        r = self.row(inner, "Instance")
         ivar = tk.StringVar(value=self.cfg["instance"])
         ib = ttk.Combobox(r, textvariable=ivar, values=instance_names(self.cfg), width=20, style="T.TCombobox",
                           state="disabled" if self.busy else "readonly")
         ib.pack(side="right")
         ib.bind("<<ComboboxSelected>>", lambda e: self.pick_instance(ivar.get()))
-        ids = self.version_ids()
-        cur = self.cfg["version"] if self.cfg["version"] in ids else (ids[0] if ids else self.cfg["version"])
-        self.cfg["version"] = cur
-        r = self.row(p, "Version")
+        r = self.row(inner, "Version")
         var = tk.StringVar(value=cur)
         cb = ttk.Combobox(r, textvariable=var, values=ids, state="readonly", width=20, style="T.TCombobox")
         cb.pack(side="right")
         cb.bind("<<ComboboxSelected>>", lambda e: self.set_cfg("version", var.get()))
 
-        r = self.row(p, "Loader")
-        for name, key in (("Fabric", "fabric"), ("Quilt", "quilt"), ("Vanilla", "vanilla")):
-            Pill(r, T, name, lambda k=key: (self.set_cfg("loader", k), self.show("Play")),
+        r = self.row(inner, "Loader")
+        for lname, key in (("Fabric", "fabric"), ("Quilt", "quilt"), ("Vanilla", "vanilla")):
+            Pill(r, T, lname, lambda k=key: (self.set_cfg("loader", k), self.show("Play")),
                  active=self.cfg["loader"] == key, width=100, height=30).pack(side="right", padx=(6, 0))
 
-        r = self.row(p, "Show snapshots")
+        r = self.row(inner, "Show snapshots")
         Switch(r, T, self.cfg["snapshots"], lambda v: (self.set_cfg("snapshots", v), self.show("Play"))).pack(side="right")
 
-        Pill(p, T, "WORKING…" if self.busy else "PLAY", self.play, filled=True, height=44).pack(fill="x", pady=(14, 8))
         self.bar = Bar(p, T)
         self.bar.pack(fill="x")
         self.status_lbl = tk.Label(p, text=self.prog[1], bg=T["bg"], fg=T["dim"], font=(FONT, 9), anchor="w")
@@ -1293,7 +1599,7 @@ class App:
         for text, cmd in (("Copy log", self.copy_log), ("Open logs folder", lambda: self.open_path(GAME / "logs"))):
             Pill(bt, T, text, cmd, height=30).pack(side="left", fill="x", expand=True, padx=3)
         hide = self.cfg.get("hide_logs", False)
-        hd = tk.Label(p, text="▸ Logs (click to show)" if hide else "▾ Logs (click to collapse)", bg=T["bg"],
+        hd = tk.Label(p, text="> Logs (click to show)" if hide else "v Logs (click to collapse)", bg=T["bg"],
                       fg=T["accent"], font=(FONT, 10), cursor="hand2", anchor="w")
         hd.pack(fill="x", pady=(2, 2))
         hd.bind("<Button-1>", lambda e: (self.set_cfg("hide_logs", not hide), self.show("Play")))
@@ -1331,7 +1637,7 @@ class App:
         box.pack(fill="both", expand=True)
         for n in names:
             d = self.cfg if n == active else self.cfg["instances"].get(n, {})
-            box.insert("end", "%s %s    %s, %s" % ("●" if n == active else " ", n, d.get("version", "?"),
+            box.insert("end", "%s %s    %s, %s" % ("*" if n == active else " ", n, d.get("version", "?"),
                                                   str(d.get("loader", "?")).title()))
         box.selection_set(names.index(active))
 
@@ -1436,7 +1742,7 @@ class App:
 
         bt = tk.Frame(p, bg=T["bg"])
         bt.pack(fill="x", pady=(10, 4))
-        for text, cmd in (("Add mod files…", self.add_files), ("Enable / disable", toggle),
+        for text, cmd in (("Add mod files...", self.add_files), ("Enable / disable", toggle),
                           ("Remove selected", remove), ("Open folder", lambda: self.open_path(self.mods_dir()))):
             Pill(bt, T, text, cmd, height=32, filled=(text.startswith("Add"))).pack(side="left", fill="x", expand=True, padx=3)
         mc, ld = self.cfg["version"], self.cfg["loader"]
@@ -1490,7 +1796,7 @@ class App:
         if not packs and loader not in LOADERS:
             self.core.log("Mods need the Fabric or Quilt loader (Play page). Showing Fabric mods.")
         else:
-            self.core.log("Searching Modrinth…")
+            self.core.log("Searching Modrinth...")
 
         def work():
             try:
@@ -1559,7 +1865,7 @@ class App:
 
         bt = tk.Frame(p, bg=T["bg"])
         bt.pack(fill="x", pady=(10, 4))
-        for text, cmd in (("Add pack files…", self.add_pack_files), ("Remove selected", remove),
+        for text, cmd in (("Add pack files...", self.add_pack_files), ("Remove selected", remove),
                           ("Open folder", lambda: self.open_path(self.packs_dir()))):
             Pill(bt, T, text, cmd, height=32, filled=text.startswith("Add")).pack(side="left", fill="x", expand=True, padx=3)
 
@@ -1615,7 +1921,7 @@ class App:
 
         def work():
             try:
-                self.core.log("Adding %s…" % slug)
+                self.core.log("Adding %s..." % slug)
                 fn = self.core.pack_install(slug, mc, any_v)
                 if fn:
                     self.cfg.setdefault("installed_packs", {})[slug] = fn
@@ -1651,7 +1957,7 @@ class App:
         def work():
             before = {f.name for f in self.mod_files()}
             try:
-                self.core.log("Adding %s for %s…" % (slug, mc))
+                self.core.log("Adding %s for %s..." % (slug, mc))
                 self.core.modrinth_install(slug, mc, self.cfg, set())
                 save_cfg(self.cfg)
             except Exception as e:
@@ -1667,7 +1973,7 @@ class App:
 
         def work():
             try:
-                self.core.log("Looking up Fabric API for %s…" % mc)
+                self.core.log("Looking up Fabric API for %s..." % mc)
                 q = urllib.parse.urlencode({"game_versions": json.dumps([mc]), "loaders": json.dumps(["fabric"])})
                 vs = get_json("https://api.modrinth.com/v2/project/fabric-api/version?" + q)
                 if not vs:
@@ -1756,22 +2062,48 @@ class App:
     def page_appearance(self, p):
         T = self.T
         self.header(p, "Appearance", "dark mode, pick your accent")
-        tk.Label(p, text="Click or drag along the bar to choose an accent colour.", bg=T["bg"], fg=T["dim"],
-                 font=(FONT, 9)).pack(anchor="w", pady=(0, 8))
-        lbl = tk.Label(p, text="Hue %d°" % self.cfg["hue"], bg=T["bg"], fg=T["accent"], font=(FONT, 11))
-        prev = Pill(p, T, "Preview", lambda: None, filled=True, height=40)
+        tk.Label(p, text="Click or drag a bar to set that colour. The gradient below blends the two.",
+                 bg=T["bg"], fg=T["dim"], font=(FONT, 9)).pack(anchor="w", pady=(0, 8))
 
-        def drag(h):
+        lbl1 = tk.Label(p, text="Colour 1: hue %d" % self.cfg["hue"], bg=T["bg"], fg=T["accent"], font=(FONT, 11))
+        lbl2 = tk.Label(p, text="Colour 2: hue %d" % self.cfg["hue2"], bg=T["bg"],
+                        fg=palette(self.cfg["hue2"])["accent"], font=(FONT, 11))
+        prev = Pill(p, T, "Preview", lambda: None, filled=True, height=40)
+        grad = None   # GradientBar is created further down; drag callbacks just read this name at call time
+
+        def refresh_grad(h1, h2):
+            if grad is not None:
+                grad.set_hues(h1, h2)
+
+        def drag1(h):
             prev.T = palette(h)
             prev.draw()
-            lbl.configure(text="Hue %d°" % h, fg=palette(h)["accent"])
+            lbl1.configure(text="Colour 1: hue %d" % h, fg=palette(h)["accent"])
+            refresh_grad(h, self.cfg["hue2"])
 
-        def commit(h):
+        def commit1(h):
             self.set_cfg("hue", h)
             self.show("Appearance")
 
-        HueBar(p, T, self.cfg["hue"], drag, commit).pack(fill="x")
-        lbl.pack(anchor="w", pady=(8, 8))
+        def drag2(h):
+            lbl2.configure(text="Colour 2: hue %d" % h, fg=palette(h)["accent"])
+            refresh_grad(self.cfg["hue"], h)
+
+        def commit2(h):
+            self.set_cfg("hue2", h)
+            self.show("Appearance")
+
+        tk.Label(p, text="Colour 1 (main accent)", bg=T["bg"], fg=T["dim"], font=(FONT, 9)).pack(anchor="w")
+        HueBar(p, T, self.cfg["hue"], drag1, commit1).pack(fill="x")
+        lbl1.pack(anchor="w", pady=(4, 10))
+
+        tk.Label(p, text="Colour 2 (gradient end)", bg=T["bg"], fg=T["dim"], font=(FONT, 9)).pack(anchor="w")
+        HueBar(p, T, self.cfg["hue2"], drag2, commit2).pack(fill="x")
+        lbl2.pack(anchor="w", pady=(4, 10))
+
+        tk.Label(p, text="Gradient preview", bg=T["bg"], fg=T["dim"], font=(FONT, 9)).pack(anchor="w")
+        grad = GradientBar(p, T, self.cfg["hue"], self.cfg["hue2"])
+        grad.pack(fill="x", pady=(4, 10))
         prev.pack(fill="x", pady=4)
 
     def set_profile(self, n):
@@ -1798,7 +2130,7 @@ class App:
             done = bool(fn) and (mods / fn).exists()
             r = tk.Frame(p, bg=T["bg"])
             r.pack(fill="x", pady=1)
-            tk.Label(r, text=("✓ " if done else "  ") + name, bg=T["bg"], fg=T["accent"] if done else T["text"],
+            tk.Label(r, text=("x " if done else "  ") + name, bg=T["bg"], fg=T["accent"] if done else T["text"],
                      font=(FONT, 10), width=19, anchor="w").pack(side="left")
             tk.Label(r, text=desc, bg=T["bg"], fg=T["dim"], font=(FONT, 9)).pack(side="left")
             Switch(r, T, slug in self.cfg["opt_sel"], lambda v, s=slug: self.toggle_opt(s, v)).pack(side="right")
@@ -1825,7 +2157,7 @@ class App:
 
         def work():
             try:
-                self.core.log("Installing %d mods for %s…" % (len(sel), mc))
+                self.core.log("Installing %d mods for %s..." % (len(sel), mc))
                 seen = set()
                 for s_ in sel:
                     self.core.modrinth_install(s_, mc, self.cfg, seen)
@@ -1905,7 +2237,7 @@ class App:
             auth = auth_for_launch(self.cfg, log)
             cmd = self.core.build_cmd(vid, self.cfg, auth)
             self.core.progress(1.0, "running")
-            log("Starting game as %s…" % auth[0])
+            log("Starting game as %s..." % auth[0])
             game, started = GAME, time.time()
             proc = subprocess.Popen(cmd, cwd=str(game), env=launch_env(self.cfg), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                     text=True, encoding="utf-8", errors="replace", **NOWIN)
