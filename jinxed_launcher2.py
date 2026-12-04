@@ -201,15 +201,42 @@ def ensure_icon():
     return p
 
 
+FROZEN = getattr(sys, "frozen", False)   # True when running as the compiled program
+
+
 def install_shortcut():
-    """Adds Jinxed Launcher (with its icon) to the desktop app menu."""
+    """Adds Jinxed Launcher (with its icon) to the desktop app menu AND the desktop."""
     icon = ensure_icon()
     d = Path.home() / ".local" / "share" / "applications"
     d.mkdir(parents=True, exist_ok=True)
     f = d / "jinxed-launcher.desktop"
+    if FROZEN:   # compiled program: run the file itself (its __file__ is a temp folder that disappears)
+        exe = Path(sys.executable).resolve()
+        cmd, wd = '"%s"' % exe, exe.parent
+    else:
+        script = Path(__file__).resolve()
+        cmd, wd = 'python3 "%s"' % script, script.parent
     f.write_text("[Desktop Entry]\nName=Jinxed Launcher\nComment=Performance-focused Minecraft launcher\n"
-                 "Exec=python3 \"%s\"\nIcon=%s\nType=Application\nTerminal=false\nCategories=Game;\n"
-                 "StartupWMClass=Jinxed\n" % (Path(__file__).resolve(), icon))
+                 "Exec=%s\nPath=%s\nIcon=%s\nType=Application\nTerminal=false\nCategories=Game;\n"
+                 "StartupWMClass=Jinxed\n" % (cmd, wd, icon))
+    try:
+        f.chmod(0o755)
+        subprocess.run(["update-desktop-database", str(d)], capture_output=True, timeout=20)
+    except Exception:
+        pass
+    try:   # also put an icon on the Desktop
+        try:
+            dt_name = subprocess.run(["xdg-user-dir", "DESKTOP"], capture_output=True, text=True, timeout=10).stdout.strip()
+        except Exception:   # xdg-user-dir not installed: fall back to ~/Desktop
+            dt_name = ""
+        dt = Path(dt_name) if dt_name else Path.home() / "Desktop"
+        if dt.is_dir():
+            shutil.copy2(f, dt / "jinxed-launcher.desktop")
+            (dt / "jinxed-launcher.desktop").chmod(0o755)
+            subprocess.run(["gio", "set", str(dt / "jinxed-launcher.desktop"), "metadata::trusted", "true"],
+                           capture_output=True, timeout=10)   # lets the desktop run it on double-click
+    except Exception:
+        pass
     return f
 
 
@@ -222,6 +249,69 @@ def load_cfg():
     except Exception:
         pass
     return ensure_instances(cfg)
+
+
+# ── Bedrock Edition (added by add_bedrock.py)
+def bedrock_find(cfg):
+    """Finds a way to start Minecraft Bedrock. Returns (what_to_run, kind, label) or None.
+    kind is "uri" (a Windows app link) or "exec" (a command list)."""
+    custom = str(cfg.get("bedrock_path") or "").strip()
+    if custom and Path(custom).exists():
+        return ([custom], "exec", "your chosen launcher: %s" % custom)
+    if sys.platform == "win32":
+        try:
+            import winreg
+            winreg.CloseKey(winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, "minecraft"))
+            return ("minecraft:", "uri", "Minecraft Bedrock (Microsoft Store)")
+        except OSError:
+            return None
+    if sys.platform == "darwin":
+        return None
+    for exe in ("mcpelauncher-ui-qt", "minecraft-bedrock-launcher"):
+        w = shutil.which(exe)
+        if w:
+            return ([w], "exec", "mcpelauncher (%s)" % w)
+    fp = shutil.which("flatpak")
+    if fp:
+        try:
+            if subprocess.run([fp, "info", "io.mrarm.mcpelauncher"], capture_output=True, timeout=15).returncode == 0:
+                return ([fp, "run", "io.mrarm.mcpelauncher"], "exec", "mcpelauncher (Flatpak)")
+        except Exception:
+            pass
+    home = Path.home()
+    for d in (home / "Applications", home / "Downloads", home / ".local" / "bin", home / "Desktop", home):
+        try:
+            for f in sorted(d.glob("*.AppImage")):
+                n = f.name.lower()
+                if "bedrock" in n or "mcpe" in n:
+                    return ([str(f)], "exec", "AppImage (%s)" % f.name)
+        except OSError:
+            pass
+    return None
+
+
+def bedrock_preview_available():
+    if sys.platform != "win32":
+        return False
+    try:
+        import winreg
+        winreg.CloseKey(winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, "minecraft-preview"))
+        return True
+    except OSError:
+        return False
+
+
+def bedrock_launch(target, kind="exec"):
+    """Starts Bedrock without waiting for it, so closing Jinxed doesn't close the game."""
+    if kind == "uri":
+        os.startfile(target)   # Windows only
+        return
+    kw = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "stdin": subprocess.DEVNULL}
+    if sys.platform == "win32":
+        kw["creationflags"] = 0x00000008 | 0x00000200   # detached, own process group
+    else:
+        kw["start_new_session"] = True
+    subprocess.Popen(target, **kw)
 
 
 def save_cfg(cfg):
@@ -921,7 +1011,7 @@ class HueBar(tk.Canvas):
 # ───────────────────────── application ─────────────────────────
 
 class App:
-    PAGES = ["Play", "Instances", "Optimize", "Mods", "Packs", "Account", "Appearance", "Settings"]
+    PAGES = ["Play", "Instances", "Optimize", "Mods", "Packs", "Account", "Appearance", "Bedrock", "Settings"]
     mod_hits, mod_query = [], ""   # last Modrinth searches, kept while you switch pages
     pack_hits, pack_query = [], ""
     _built_hue = None   # accent hue the sidebar/theme was last built with
@@ -1289,6 +1379,82 @@ class App:
     def mod_files(self):
         d = self.mods_dir()
         return sorted(list(d.glob("*.jar")) + list(d.glob("*.jar.disabled")), key=lambda f: f.name.lower())
+
+    # ── Bedrock Edition (added by add_bedrock.py)
+    def page_bedrock(self, p):
+        T = self.T
+        win = sys.platform == "win32"
+        self.header(p, "Bedrock", "launch Minecraft Bedrock Edition")
+        found = bedrock_find(self.cfg)
+        if found:
+            text, fg = "Ready: %s" % found[2], T["accent"]
+        elif win:
+            text, fg = ("Minecraft Bedrock wasn't found. Install \"Minecraft for Windows\" from the Microsoft Store, "
+                        "on the Microsoft account that owns it."), T["dim"]
+        elif sys.platform == "darwin":
+            text, fg = "Bedrock launching isn't supported on macOS here.", T["dim"]
+        else:
+            text, fg = ("No Bedrock launcher found. Install mcpelauncher (Flatpak: io.mrarm.mcpelauncher), "
+                        "or use \"Choose launcher file\" below."), T["dim"]
+        tk.Label(p, text=text, bg=T["bg"], fg=fg, font=(FONT, 10), anchor="w", justify="left",
+                 wraplength=640).pack(fill="x", pady=(2, 8))
+        tk.Label(p, text="Jinxed only starts Bedrock. You sign in inside Bedrock itself (Microsoft / Xbox account), "
+                         "so Jinxed never sees those logins. You need to own the game.",
+                 bg=T["bg"], fg=T["dim"], font=(FONT, 9), anchor="w", justify="left", wraplength=640).pack(fill="x", pady=(0, 10))
+
+        def go(preview=False):
+            try:
+                if preview:
+                    bedrock_launch("minecraft-preview:", "uri")
+                    self.set_bedrock_status("Starting Minecraft Preview...")
+                    return
+                f = bedrock_find(self.cfg)
+                if not f:
+                    self.set_bedrock_status("Bedrock wasn't found, see above.")
+                    return
+                bedrock_launch(f[0], f[1])
+                self.set_bedrock_status("Starting Bedrock...")
+                self.core.log("Started Bedrock via %s" % f[2])
+            except Exception as e:
+                self.set_bedrock_status("Could not start Bedrock: %s" % e)
+                self.core.log("Bedrock launch failed: %s" % e)
+
+        def choose():
+            path = filedialog.askopenfilename(title="Choose your Bedrock launcher (mcpelauncher or an AppImage)")
+            if path:
+                self.cfg["bedrock_path"] = path
+                save_cfg(self.cfg)
+                self.show("Bedrock")
+
+        def guide():
+            try:
+                if win:
+                    os.startfile("ms-windows-store://search/?query=Minecraft%20for%20Windows")
+                else:
+                    webbrowser.open("https://minecraft-linux.github.io/")
+            except Exception as e:
+                self.set_bedrock_status("Could not open the page: %s" % e)
+
+        Pill(p, T, "Launch Bedrock", go, filled=True, height=38).pack(fill="x", pady=4)
+        if bedrock_preview_available():
+            Pill(p, T, "Launch Minecraft Preview", lambda: go(True), height=34).pack(fill="x", pady=4)
+        if not win:
+            Pill(p, T, "Choose launcher file...", choose, height=34).pack(fill="x", pady=4)
+            if self.cfg.get("bedrock_path"):
+                def clear():
+                    self.cfg["bedrock_path"] = ""
+                    save_cfg(self.cfg)
+                    self.show("Bedrock")
+                Pill(p, T, "Forget chosen file", clear, height=30).pack(fill="x", pady=4)
+        Pill(p, T, "Open Microsoft Store" if win else "Open the mcpelauncher install guide", guide, height=34).pack(fill="x", pady=4)
+        self.status_lbl = tk.Label(p, text="", bg=T["bg"], fg=T["dim"], font=(FONT, 9), anchor="w", justify="left", wraplength=640)
+        self.status_lbl.pack(fill="x", pady=(8, 0))
+
+    def set_bedrock_status(self, msg):
+        try:
+            self.status_lbl.config(text=msg)
+        except Exception:
+            pass
 
     def page_mods(self, p):
         T = self.T
@@ -1750,15 +1916,22 @@ class App:
         tk.Label(p, text="\nGame folder: %s\nShared files: %s" % (GAME, MC), bg=T["bg"], fg=T["dim"],
                  font=(FONT, 9), justify="left").pack(anchor="w")
         Pill(p, T, "Open game folder", lambda: self.open_path(GAME), height=34).pack(fill="x", pady=(12, 4))
-        Pill(p, T, "Add to app menu (with icon)", self.add_shortcut, height=34).pack(fill="x", pady=4)
+        Pill(p, T, "Add to app menu + desktop (with icon)", self.add_shortcut, height=34).pack(fill="x", pady=4)
         self.status_lbl = tk.Label(p, text="", bg=T["bg"], fg=T["dim"], font=(FONT, 9), anchor="w")
         self.status_lbl.pack(fill="x")
 
     def add_shortcut(self):
         try:
-            self.core.log("Menu entry created: %s" % install_shortcut())
+            path = install_shortcut()
+            self.core.log("Menu entry created: %s" % path)
+            msg = "Added to the app menu and your Desktop. Double-click the Desktop icon (right-click -> Allow Launching if asked).\nFile: %s" % path
         except Exception as e:
             self.core.log("Could not create menu entry: %s" % e)
+            msg = "Could not create the menu entry: %s" % e
+        try:   # show the result on this page, not only in the collapsed log
+            self.status_lbl.config(text=msg, justify="left", wraplength=640)
+        except Exception:
+            pass
 
     def open_path(self, path):
         Path(path).mkdir(parents=True, exist_ok=True)
