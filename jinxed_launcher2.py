@@ -131,7 +131,7 @@ OPT_MODS = [
 DEFAULT_CFG = {
     "hue": 350, "hide_logs": False, "version": "1.21.11", "loader": "fabric", "snapshots": False,
     "profile": "Balanced", "ram": 4096, "java": "", "jvm_args": "", "gamemode": True, "gpu": False,
-    "opt_sel": [m[0] for m in OPT_MODS], "installed": {}, "ms_client_id": "",
+    "instance_paths": {}, "opt_sel": [m[0] for m in OPT_MODS], "installed": {}, "ms_client_id": "",
     "account": {"type": "offline", "name": "Player"},
     "instance": "Default", "instances": {},
     "installed_packs": {}, "pack_any_version": False,
@@ -326,8 +326,49 @@ def save_cfg(cfg):
 INST_KEYS = ("version", "loader", "installed", "installed_packs", "ram", "jvm_args", "profile")
 
 
+INSTANCE_PATHS = {}            # name -> folder, only for instances created in a chosen location
+MARKER = ".jinxed-instance"    # written into those folders, so we know the folder is really ours
+
+
 def instance_dir(name):
-    return DEFAULT_GAME if name == "Default" else INSTANCES / name
+    if name == "Default":
+        return DEFAULT_GAME
+    custom = INSTANCE_PATHS.get(name)
+    return Path(custom) if custom else INSTANCES / name
+
+
+def instance_missing(name):
+    """True if a custom-location instance folder is gone (moved, deleted, drive not mounted)."""
+    return name in INSTANCE_PATHS and not (instance_dir(name) / MARKER).is_file()
+
+
+def new_instance_dir(chosen, cfg):
+    """Checks the folder picked for a new instance. Returns (folder, problem); problem is '' if it's usable."""
+    path = Path(chosen).expanduser()
+    if not path.is_absolute():
+        return None, "The location must be a full path"
+    if not path.parent.is_dir():
+        return None, "That location does not exist: %s" % path.parent
+    folder = path.resolve()
+    for other in [MC] + [instance_dir(n) for n in cfg["instances"]]:
+        if other.resolve() == folder or other.resolve() in folder.parents:
+            return None, "Pick a spot outside the launcher's other game folders"
+    if folder.exists() and (not folder.is_dir() or os.path.ismount(folder) or any(folder.iterdir())):
+        return None, "Type a new folder name: %s is already in use" % folder
+    return folder, ""
+
+
+def drives_dir():
+    """Where Linux mounts external drives, if one is plugged in; otherwise the usual instances folder."""
+    user = os.environ.get("USER", "")
+    for d in (Path("/media") / user, Path("/run/media") / user):
+        try:
+            if user and any(d.iterdir()):
+                return d
+        except OSError:
+            pass
+    INSTANCES.mkdir(parents=True, exist_ok=True)
+    return INSTANCES
 
 
 def use_instance(name):
@@ -338,6 +379,8 @@ def use_instance(name):
 def ensure_instances(cfg):
     insts = cfg.setdefault("instances", {})
     insts.setdefault("Default", {})
+    INSTANCE_PATHS.clear()
+    INSTANCE_PATHS.update(cfg.setdefault("instance_paths", {}))
     if cfg.get("instance") not in insts:
         cfg["instance"] = "Default"
     return cfg
@@ -1039,6 +1082,7 @@ class App:
         self.page, self.busy, self.versions = "Play", False, []
         self.log_lines, self.prog, self.status_text = [], (0.0, ""), ""
         self.logbox = self.bar = self.status_lbl = self.acct_lbl = None
+        self.leave_missing_instance()
         self.build()
         self.root.after(60, self.pump)
         threading.Thread(target=self.load_versions, daemon=True).start()
@@ -1095,7 +1139,19 @@ class App:
         self.cfg[k] = v
         save_cfg(self.cfg)
 
+    def leave_missing_instance(self):
+        name = self.cfg["instance"]
+        if self.busy or not instance_missing(name):
+            return False
+        self.core.log("Can't find the folder for %s (%s). Switched to Default. Reconnect the drive or move the "
+                      "folder back, then select it again." % (name, instance_dir(name)))
+        switch_instance(self.cfg, "Default")
+        self.mod_hits, self.pack_hits = [], []
+        save_cfg(self.cfg)
+        return True
+
     def show(self, page):
+        self.leave_missing_instance()
         self.page = page
         if page != "Account":
             self.show_id = False
@@ -1286,6 +1342,9 @@ class App:
     def pick_instance(self, name):
         if self.busy or name == self.cfg["instance"] or name not in self.cfg["instances"]:
             return
+        if instance_missing(name):
+            self.core.log("Can't find the folder for %s: %s" % (name, instance_dir(name)))
+            return
         switch_instance(self.cfg, name)
         self.mod_hits, self.pack_hits = [], []
         save_cfg(self.cfg)
@@ -1303,7 +1362,9 @@ class App:
         for n in names:
             d = self.cfg if n == active else self.cfg["instances"].get(n, {})
             box.insert("end", "%s %s    %s, %s" % ("●" if n == active else " ", n, d.get("version", "?"),
-                                                  str(d.get("loader", "?")).title()))
+                                                  str(d.get("loader", "?")).title())
+                       + ("    %s%s" % (instance_dir(n), "  (missing)" if instance_missing(n) else "")
+                          if n in INSTANCE_PATHS else ""))
         box.selection_set(names.index(active))
 
         def chosen():
@@ -1314,7 +1375,8 @@ class App:
         bt.pack(fill="x", pady=(10, 4))
         for text, cmd, fill in (("Use selected", lambda: chosen() and self.pick_instance(chosen()), True),
                                 ("Delete", lambda: self.delete_instance(chosen()), False),
-                                ("Open folder", lambda: chosen() and self.open_path(instance_dir(chosen())), False)):
+                                ("Open folder", lambda: chosen() and not instance_missing(chosen())
+                                 and self.open_path(instance_dir(chosen())), False)):
             Pill(bt, T, text, cmd, height=32, filled=fill).pack(side="left", fill="x", expand=True, padx=3)
         r = self.row(p, "New instance")
         Pill(r, T, "Create", lambda: self.create_instance(en.get()), width=80, height=30).pack(side="right")
@@ -1326,18 +1388,65 @@ class App:
         self.status_lbl = tk.Label(p, text="", bg=T["bg"], fg=T["dim"], font=(FONT, 9), anchor="w")
         self.status_lbl.pack(fill="x", pady=(4, 0))
 
+    def ask_instance_folder(self, name):
+        """A 'save as' window. Uses the desktop's own file picker when there is one. '' means cancelled."""
+        start = str(drives_dir() / name)
+        title = "Choose where this instance will live"
+        if shutil.which("zenity"):
+            cmd = ["zenity", "--file-selection", "--save", "--title=" + title, "--filename=" + start]
+        elif shutil.which("kdialog"):
+            cmd = ["kdialog", "--title", title, "--getsavefilename", start]
+        else:
+            return filedialog.asksaveasfilename(title=title, initialdir=os.path.dirname(start), initialfile=name) or ""
+        self.busy = True   # keeps other actions out while the picker is open
+        try:
+            env = dict(os.environ)
+            if getattr(sys, "frozen", False):   # don't hand the program's bundled libraries to the system picker
+                orig = env.pop("LD_LIBRARY_PATH_ORIG", None)
+                env.pop("LD_LIBRARY_PATH", None)
+                if orig is not None:
+                    env["LD_LIBRARY_PATH"] = orig
+            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=env)
+            while proc.poll() is None:
+                self.root.update()   # keep the launcher window redrawing
+                time.sleep(0.05)
+            if proc.returncode in (0, 1):   # 1 means cancelled
+                return proc.stdout.read().rstrip("\n")
+            self.core.log("The system file picker failed, using the built-in one")
+            return filedialog.asksaveasfilename(title=title, initialdir=os.path.dirname(start), initialfile=name) or ""
+        finally:
+            self.busy = False
+
     def create_instance(self, name):
         name = name.strip()
         if self.busy:
             self.core.log("Wait for the current task to finish first")
             return
         err = instance_name_error(name, self.cfg)
+        if not err:
+            chosen = self.ask_instance_folder(name)
+            if not chosen:
+                return   # cancelled
+            folder, err = new_instance_dir(chosen, self.cfg)
+        if not err:
+            try:
+                folder.mkdir(parents=True, exist_ok=True)
+                if folder != INSTANCES.resolve() / name:
+                    (folder / MARKER).write_text(name + "\n")
+            except OSError as e:
+                err = "Could not create the instance folder: %s" % e
         if err:
             self.core.log(err)
+            if self.status_lbl:
+                self.status_lbl.config(text=err)
             return
+        if folder != INSTANCES.resolve() / name:
+            self.cfg["instance_paths"][name] = str(folder)
+        else:
+            self.cfg["instance_paths"].pop(name, None)
+        ensure_instances(self.cfg)
         self.cfg["instances"][name] = {"version": self.cfg["version"], "loader": self.cfg["loader"], "installed": {},
                                        "installed_packs": {}, "ram": self.cfg["ram"], "jvm_args": "", "profile": self.cfg["profile"]}
-        instance_dir(name).mkdir(parents=True, exist_ok=True)
         switch_instance(self.cfg, name)
         self.mod_hits, self.pack_hits = [], []
         save_cfg(self.cfg)
@@ -1356,15 +1465,22 @@ class App:
         if name == self.cfg["instance"]:
             self.core.log("Switch to another instance before deleting this one")
             return
-        if not messagebox.askyesno("Delete instance", "Delete '%s' and everything in it (worlds, mods, settings)?\n\n"
-                                                      "This cannot be undone." % name):
+        d, custom = instance_dir(name), name in INSTANCE_PATHS
+        if instance_missing(name):
+            question = "Remove '%s' from the list? Its folder can't be found, so no files will be deleted:\n%s" % (name, d)
+        else:
+            question = ("Delete '%s' and everything in it (worlds, mods, settings)?\n\n%s\n\n"
+                        "This cannot be undone." % (name, d))
+        if not messagebox.askyesno("Delete instance", question):
             return
         msg = "Deleted instance " + name
         try:
-            d = instance_dir(name)
-            if d.exists() and d.resolve().parent == INSTANCES.resolve():
+            ours = (d / MARKER).is_file() if custom else d.resolve().parent == INSTANCES.resolve()
+            if d.exists() and ours:
                 shutil.rmtree(d)
             self.cfg["instances"].pop(name, None)
+            self.cfg["instance_paths"].pop(name, None)
+            ensure_instances(self.cfg)
             save_cfg(self.cfg)
         except Exception as e:
             msg = "Could not delete %s: %s" % (name, e)
@@ -1940,6 +2056,9 @@ class App:
     # ── play flow
     def play(self):
         if self.busy:
+            return
+        if self.leave_missing_instance():
+            self.show("Play")
             return
         self.busy = True
         self.show("Play")
