@@ -2332,9 +2332,9 @@ class App:
 
         for text, cmd in (("Arms: %s" % ("slim" if slim else "classic"),
                            lambda: (self.set_cfg("skin_slim", not slim), self.show("Skin"))),
-                          ("Undo", undo), ("Open PNG", load), ("Save PNG", export),
-                          ("Get my skin", fetch), ("Upload skin", upload)):
-            Pill(side, T, text, cmd, height=28, filled=text == "Upload skin").pack(fill="x", padx=2, pady=2)
+                          ("Undo", undo), ("Upload Skin", load), ("Save PNG", export),
+                          ("Get my skin", fetch), ("Save Skin", upload)):
+            Pill(side, T, text, cmd, height=28, filled=text == "Save Skin").pack(fill="x", padx=2, pady=2)
         status.pack(fill="x", pady=(6, 0))
         draw_preview()
 
