@@ -24,6 +24,7 @@ import time
 import uuid
 import webbrowser
 import zipfile
+import zlib
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -33,7 +34,7 @@ from pathlib import Path
 
 try:
     import tkinter as tk
-    from tkinter import filedialog, messagebox, ttk
+    from tkinter import colorchooser, filedialog, messagebox, ttk
 except ImportError:
     sys.exit("Tkinter is missing. Install it with:  sudo apt install python3-tk")
 
@@ -1086,10 +1087,170 @@ class HueBar(tk.Canvas):
         self.create_oval(x - 9, 9, x + 9, 27, outline="#ffffff", width=2, fill=palette(self.hue)["accent"])
 
 
+# ───────────────────────── skins ─────────────────────────
+# A skin is a 64x64 grid. Each pixel is (r, g, b, a). PNG is read and written here (standard library only).
+
+SKIN_API = "https://api.minecraftservices.com/minecraft/profile/skins"
+
+
+def skin_parts(slim):
+    """(name, inner x, y, outer x, y, width, height, preview x, y) for the front of each body part."""
+    arm = 3 if slim else 4
+    return [("head", 8, 8, 40, 8, 8, 8, 4, 0),
+            ("body", 20, 20, 20, 36, 8, 12, 4, 8),
+            ("right arm", 44, 20, 44, 36, arm, 12, 4 - arm, 8),
+            ("left arm", 36, 52, 52, 52, arm, 12, 12, 8),
+            ("right leg", 4, 20, 4, 36, 4, 12, 4, 20),
+            ("left leg", 20, 52, 4, 52, 4, 12, 8, 20)]
+
+
+def blank_skin():
+    px = [[(0, 0, 0, 0)] * 64 for _ in range(64)]
+
+    def box(x, y, w, h, col):
+        for j in range(y, y + h):
+            for i in range(x, x + w):
+                px[j][i] = col
+
+    skin, shirt, pants = (198, 140, 100, 255), (60, 110, 170, 255), (50, 50, 80, 255)
+    box(8, 0, 16, 8, skin), box(0, 8, 32, 8, skin)                                    # head
+    for x, y, col in ((16, 16, shirt), (40, 16, skin), (32, 48, skin), (0, 16, pants), (16, 48, pants)):
+        w = 24 if x == 16 and y == 16 else 16
+        box(x + 4, y, w - 8, 4, col), box(x, y + 4, w, 12, col)
+    box(10, 12, 2, 1, (60, 40, 120, 255)), box(12 + 2, 12, 2, 1, (60, 40, 120, 255))   # eyes
+    return px
+
+
+def png_read(data):
+    """Returns the pixels of a 64x64 or old-style 64x32 skin PNG."""
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("that is not a PNG file")
+    pos, idat, plte, trns, head = 8, b"", b"", b"", None
+    while pos + 8 <= len(data):
+        n = int.from_bytes(data[pos:pos + 4], "big")
+        kind, body = data[pos + 4:pos + 8], data[pos + 8:pos + 8 + n]
+        pos += n + 12
+        if kind == b"IHDR":
+            head = body
+        elif kind == b"PLTE":
+            plte = body
+        elif kind == b"tRNS":
+            trns = body
+        elif kind == b"IDAT":
+            idat += body
+        elif kind == b"IEND":
+            break
+    if not head:
+        raise ValueError("the PNG is damaged")
+    w, h = int.from_bytes(head[:4], "big"), int.from_bytes(head[4:8], "big")
+    depth, ctype, lace = head[8], head[9], head[12]
+    if w != 64 or h not in (32, 64):
+        raise ValueError("a skin must be 64x64 (or 64x32), this one is %dx%d" % (w, h))
+    if lace or (depth != 8 and ctype != 3 and not (ctype == 0 and depth < 8)):
+        raise ValueError("this kind of PNG is not supported, save it as a normal 8-bit PNG")
+    ch = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[ctype]
+    stride, bpp = (w * ch * depth + 7) // 8, max(1, ch * depth // 8)
+    raw, prev, rows = zlib.decompress(idat), bytearray(stride), []
+    for y in range(h):
+        start = y * (stride + 1)
+        f, line = raw[start], bytearray(raw[start + 1:start + 1 + stride])
+        for i in range(stride):
+            a = line[i - bpp] if i >= bpp else 0
+            b, c = prev[i], prev[i - bpp] if i >= bpp else 0
+            if f == 1:
+                line[i] = (line[i] + a) & 255
+            elif f == 2:
+                line[i] = (line[i] + b) & 255
+            elif f == 3:
+                line[i] = (line[i] + (a + b) // 2) & 255
+            elif f == 4:
+                p = a + b - c
+                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                line[i] = (line[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        prev = line
+        if depth < 8:
+            vals = [(line[x * depth // 8] >> (8 - depth - x * depth % 8)) & ((1 << depth) - 1) for x in range(w)]
+        else:
+            vals = line
+        row = []
+        for x in range(w):
+            v = vals[x * ch:x * ch + ch]
+            if ctype == 6:
+                row.append(tuple(v))
+            elif ctype == 2:
+                clear = len(trns) == 6 and tuple(v) == (trns[1], trns[3], trns[5])
+                row.append((v[0], v[1], v[2], 0 if clear else 255))
+            elif ctype == 4:
+                row.append((v[0], v[0], v[0], v[1]))
+            elif ctype == 0:
+                g = v[0] * 255 // ((1 << depth) - 1)
+                clear = len(trns) == 2 and v[0] == trns[1]
+                row.append((g, g, g, 0 if clear else 255))
+            else:
+                k = v[0]
+                row.append((plte[3 * k], plte[3 * k + 1], plte[3 * k + 2], trns[k] if k < len(trns) else 255))
+        rows.append(row)
+    if h == 32:   # old format: the left arm and leg mirror the right ones
+        rows += [[(0, 0, 0, 0)] * 64 for _ in range(32)]
+        for sx, sy, dx, dy in ((0, 16, 16, 48), (40, 16, 32, 48)):
+            for bx, by, bw, bh, tx in ((4, 0, 4, 4, 4), (8, 0, 4, 4, 8), (0, 4, 4, 12, 8),
+                                      (4, 4, 4, 12, 4), (8, 4, 4, 12, 0), (12, 4, 4, 12, 12)):
+                for j in range(bh):
+                    for i in range(bw):
+                        rows[dy + by + j][dx + tx + i] = rows[sy + by + j][sx + bx + bw - 1 - i]
+    return rows
+
+
+def png_write(px):
+    def chunk(kind, body):
+        return len(body).to_bytes(4, "big") + kind + body + zlib.crc32(kind + body).to_bytes(4, "big")
+
+    raw = b"".join(b"\0" + bytes(v for p in row for v in p) for row in px)
+    head = (64).to_bytes(4, "big") * 2 + bytes([8, 6, 0, 0, 0])
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", head) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
+
+
+def flood_fill(px, x, y, col):
+    old = px[y][x]
+    if old == col:
+        return []
+    done, todo = [], [(x, y)]
+    while todo:
+        i, j = todo.pop()
+        if 0 <= i < 64 and 0 <= j < 64 and px[j][i] == old:
+            px[j][i] = col
+            done.append((i, j))
+            todo += [(i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)]
+    return done
+
+
+def upload_skin(token, png, slim):
+    mark = uuid.uuid4().hex
+    body = (("--%s\r\nContent-Disposition: form-data; name=\"variant\"\r\n\r\n%s\r\n" % (mark, "slim" if slim else "classic"))
+            + ("--%s\r\nContent-Disposition: form-data; name=\"file\"; filename=\"skin.png\"\r\n"
+               "Content-Type: image/png\r\n\r\n" % mark)).encode() + png + ("\r\n--%s--\r\n" % mark).encode()
+    h = dict(UA)
+    h.update({"Authorization": "Bearer " + token, "Content-Type": "multipart/form-data; boundary=" + mark})
+    try:
+        with urllib.request.urlopen(urllib.request.Request(SKIN_API, body, h), timeout=30) as r:
+            r.read()
+    except urllib.error.HTTPError as e:
+        raise RuntimeError("Mojang refused the upload (HTTP %d). Try signing in again." % e.code)
+
+
+def current_skin(token):
+    """Returns (png bytes, slim) for the signed-in account."""
+    p = get_json("https://api.minecraftservices.com/minecraft/profile", {"Authorization": "Bearer " + token})
+    for s in p.get("skins", []):
+        if s.get("state") == "ACTIVE":
+            return http_get(s["url"].replace("http://", "https://", 1)), s.get("variant") == "SLIM"
+    raise RuntimeError("this account has no custom skin yet")
+
+
 # ───────────────────────── application ─────────────────────────
 
 class App:
-    PAGES = ["Play", "Instances", "Optimize", "Mods", "Packs", "Account", "Appearance", "Bedrock", "Settings"]
+    PAGES = ["Play", "Instances", "Optimize", "Mods", "Packs", "Account", "Skin", "Appearance", "Bedrock", "Settings"]
     mod_hits, mod_query = [], ""   # last Modrinth searches, kept while you switch pages
     pack_hits, pack_query = [], ""
     _built_hue = None   # accent hue the sidebar/theme was last built with
@@ -1964,6 +2125,218 @@ class App:
                 say("Login failed: %s" % e)
 
         threading.Thread(target=work, daemon=True).start()
+
+    # ── skin editor
+    def page_skin(self, p):
+        T, Z = self.T, 6
+        self.header(p, "Skin", "paint your own skin")
+        saved = ROOT / "skin.png"
+        if getattr(self, "skin_px", None) is None:
+            try:
+                self.skin_px = png_read(saved.read_bytes())
+            except Exception:
+                self.skin_px = blank_skin()
+            self.skin_col, self.skin_tool, self.skin_undo = (200, 40, 60), "Pencil", []
+        slim = self.cfg.get("skin_slim", False)
+
+        body = tk.Frame(p, bg=T["bg"])
+        body.pack(fill="both", expand=True)
+        canvas = tk.Canvas(body, width=64 * Z, height=64 * Z, bg=T["card"], highlightthickness=0, cursor="crosshair")
+        canvas.pack(side="left", anchor="n")
+        side = tk.Frame(body, bg=T["bg"])
+        side.pack(side="left", fill="both", expand=True, padx=(12, 0))
+        preview = tk.Canvas(side, width=16 * 5, height=32 * 5, bg=T["card"], highlightthickness=0)
+
+        def hexc(c):
+            return "#%02x%02x%02x" % c[:3]
+
+        def colour_at(x, y):
+            c = self.skin_px[y][x]
+            if c[3]:
+                return hexc(c)
+            return T["card"] if (x // 4 + y // 4) % 2 else T["panel"]   # checkerboard = see-through
+
+        cells = [[canvas.create_rectangle(x * Z, y * Z, x * Z + Z, y * Z + Z, width=0, fill=colour_at(x, y))
+                  for x in range(64)] for y in range(64)]
+        for _, ix, iy, ox, oy, w, h, _, _ in skin_parts(slim):   # outline where each front face is
+            canvas.create_rectangle(ix * Z, iy * Z, (ix + w) * Z, (iy + h) * Z, outline="#ffffff")
+            canvas.create_rectangle(ox * Z, oy * Z, (ox + w) * Z, (oy + h) * Z, outline=T["accent"])
+
+        def draw_preview():
+            preview.delete("all")
+            for _, ix, iy, ox, oy, w, h, vx, vy in skin_parts(slim):
+                for j in range(h):
+                    for i in range(w):
+                        c = self.skin_px[oy + j][ox + i]
+                        if not c[3]:
+                            c = self.skin_px[iy + j][ix + i]
+                        if c[3]:
+                            x, y = (vx + i) * 5, (vy + j) * 5
+                            preview.create_rectangle(x, y, x + 5, y + 5, width=0, fill=hexc(c))
+
+        def repaint(points):
+            for x, y in points:
+                canvas.itemconfig(cells[y][x], fill=colour_at(x, y))
+
+        def keep():
+            try:
+                saved.parent.mkdir(parents=True, exist_ok=True)
+                saved.write_bytes(png_write(self.skin_px))
+            except OSError as e:
+                say("Could not save: %s" % e)
+
+        def remember():
+            self.skin_undo.append([row[:] for row in self.skin_px])
+            del self.skin_undo[:-30]
+
+        def paint(e, first):
+            x, y = int(canvas.canvasx(e.x)) // Z, int(canvas.canvasy(e.y)) // Z
+            if not (0 <= x < 64 and 0 <= y < 64):
+                return
+            tool = self.skin_tool
+            if tool == "Picker":
+                if first and self.skin_px[y][x][3]:
+                    set_colour(self.skin_px[y][x][:3])
+                return
+            if first:
+                remember()
+            col = (0, 0, 0, 0) if tool == "Eraser" else self.skin_col + (255,)
+            if tool == "Fill":
+                if first:
+                    repaint(flood_fill(self.skin_px, x, y, col))
+            elif self.skin_px[y][x] != col:
+                self.skin_px[y][x] = col
+                repaint([(x, y)])
+
+        def release(e):
+            keep()
+            draw_preview()
+
+        canvas.bind("<Button-1>", lambda e: paint(e, True))
+        canvas.bind("<B1-Motion>", lambda e: paint(e, False))
+        canvas.bind("<ButtonRelease-1>", release)
+
+        preview.pack(pady=(0, 6))
+        tools = {}
+
+        def set_tool(n):
+            self.skin_tool = n
+            for k, pill in tools.items():
+                pill.active = k == n
+                pill.draw()
+
+        grid = tk.Frame(side, bg=T["bg"])
+        grid.pack(fill="x")
+        for i, n in enumerate(("Pencil", "Eraser", "Fill", "Picker")):
+            tools[n] = Pill(grid, T, n, lambda n=n: set_tool(n), height=28, active=n == self.skin_tool)
+            tools[n].grid(row=i // 2, column=i % 2, sticky="ew", padx=2, pady=2)
+        grid.columnconfigure(0, weight=1)
+        grid.columnconfigure(1, weight=1)
+
+        swatch = tk.Label(side, text="Colour (click)", bg=hexc(self.skin_col), fg="#ffffff", font=(FONT, 10),
+                          cursor="hand2", pady=4)
+        swatch.pack(fill="x", padx=2, pady=4)
+
+        def set_colour(c):
+            self.skin_col = tuple(int(v) for v in c[:3])
+            swatch.configure(bg=hexc(self.skin_col), fg="#000000" if sum(self.skin_col) > 380 else "#ffffff")
+
+        def choose(e):
+            rgb = colorchooser.askcolor(color=hexc(self.skin_col), title="Pick a colour")[0]
+            if rgb:
+                set_colour(rgb)
+                if self.skin_tool in ("Eraser", "Picker"):
+                    set_tool("Pencil")
+
+        swatch.bind("<Button-1>", choose)
+        set_colour(self.skin_col)
+
+        status = tk.Label(p, text="White boxes: front of the body. Coloured boxes: the outer layer (hat, jacket).",
+                          bg=T["bg"], fg=T["dim"], font=(FONT, 9), anchor="w", justify="left", wraplength=560)
+
+        def say(t):
+            try:
+                status.configure(text=t)
+            except tk.TclError:
+                pass
+
+        def redraw():
+            keep()
+            repaint((x, y) for y in range(64) for x in range(64))
+            draw_preview()
+
+        def undo():
+            if self.skin_undo:
+                self.skin_px = self.skin_undo.pop()
+                redraw()
+
+        def load():
+            path = filedialog.askopenfilename(title="Open a skin", filetypes=[("PNG skin", "*.png"), ("All files", "*")])
+            if not path:
+                return
+            try:
+                px = png_read(Path(path).read_bytes())
+            except Exception as e:
+                say("Could not open it: %s" % e)
+                return
+            remember()
+            self.skin_px = px
+            redraw()
+
+        def export():
+            path = filedialog.asksaveasfilename(title="Save skin", defaultextension=".png", initialfile="skin.png")
+            if not path:
+                return
+            try:
+                Path(path).write_bytes(png_write(self.skin_px))
+                say("Saved %s" % path)
+            except OSError as e:
+                say("Could not save: %s" % e)
+
+        def online(job, done):
+            if self.cfg["account"].get("type") != "ms":
+                say("Sign in with Microsoft on the Account page first.")
+                return
+            say("Talking to Minecraft…")
+
+            def work():
+                try:
+                    result = job(auth_for_launch(self.cfg, self.core.log)[2])
+                    self.q.put(("call", lambda: done(result)))
+                except Exception as e:
+                    msg = "Failed: %s" % e
+                    self.q.put(("call", lambda: say(msg)))
+
+            threading.Thread(target=work, daemon=True).start()
+
+        def upload():
+            png = png_write(self.skin_px)
+            online(lambda token: upload_skin(token, png, slim),
+                   lambda _: say("Skin uploaded. Restart Minecraft if it is running."))
+
+        def fetch():
+            def done(result):
+                try:
+                    px = png_read(result[0])
+                except Exception as e:
+                    say("Could not open it: %s" % e)
+                    return
+                remember()
+                self.skin_px = px
+                keep()
+                self.set_cfg("skin_slim", result[1])
+                if self.page == "Skin":
+                    self.show("Skin")
+
+            online(current_skin, done)
+
+        for text, cmd in (("Arms: %s" % ("slim" if slim else "classic"),
+                           lambda: (self.set_cfg("skin_slim", not slim), self.show("Skin"))),
+                          ("Undo", undo), ("Open PNG", load), ("Save PNG", export),
+                          ("Get my skin", fetch), ("Upload skin", upload)):
+            Pill(side, T, text, cmd, height=28, filled=text == "Upload skin").pack(fill="x", padx=2, pady=2)
+        status.pack(fill="x", pady=(6, 0))
+        draw_preview()
 
     def page_appearance(self, p):
         T = self.T
