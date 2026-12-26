@@ -261,6 +261,22 @@ def load_html_buttons():
     return buttons
 
 
+_read_html_buttons = load_html_buttons
+_html_cache = {}
+
+
+def load_html_buttons():
+    try:
+        st = HTML_FILE.stat()
+        key = (str(HTML_FILE), st.st_mtime_ns, st.st_size)
+    except OSError:
+        key = (str(HTML_FILE), None, None)
+    if key not in _html_cache:
+        _html_cache.clear()
+        _html_cache[key] = _read_html_buttons()
+    return list(_html_cache[key])
+
+
 def load_cfg():
     cfg = json.loads(json.dumps(DEFAULT_CFG))
     try:
