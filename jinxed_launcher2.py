@@ -1121,7 +1121,7 @@ def blank_skin():
     return px
 
 
-def png_read(data):
+def png_read(data, cape=False):
     """Returns the pixels of a 64x64 or old-style 64x32 skin PNG."""
     if data[:8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError("that is not a PNG file")
@@ -1146,6 +1146,8 @@ def png_read(data):
     depth, ctype, lace = head[8], head[9], head[12]
     if w != 64 or h not in (32, 64):
         raise ValueError("a skin must be 64x64 (or 64x32), this one is %dx%d" % (w, h))
+    if cape and h != 32:
+        raise ValueError("a cape must be 64x32")
     if lace or (depth != 8 and ctype != 3 and not (ctype == 0 and depth < 8)):
         raise ValueError("this kind of PNG is not supported, save it as a normal 8-bit PNG")
     ch = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[ctype]
@@ -1190,7 +1192,7 @@ def png_read(data):
                 k = v[0]
                 row.append((plte[3 * k], plte[3 * k + 1], plte[3 * k + 2], trns[k] if k < len(trns) else 255))
         rows.append(row)
-    if h == 32:   # old format: the left arm and leg mirror the right ones
+    if h == 32 and not cape:   # old format: the left arm and leg mirror the right ones
         rows += [[(0, 0, 0, 0)] * 64 for _ in range(32)]
         for sx, sy, dx, dy in ((0, 16, 16, 48), (40, 16, 32, 48)):
             for bx, by, bw, bh, tx in ((4, 0, 4, 4, 4), (8, 0, 4, 4, 8), (0, 4, 4, 12, 8),
@@ -1206,7 +1208,7 @@ def png_write(px):
         return len(body).to_bytes(4, "big") + kind + body + zlib.crc32(kind + body).to_bytes(4, "big")
 
     raw = b"".join(b"\0" + bytes(v for p in row for v in p) for row in px)
-    head = (64).to_bytes(4, "big") * 2 + bytes([8, 6, 0, 0, 0])
+    head = (64).to_bytes(4, "big") + len(px).to_bytes(4, "big") + bytes([8, 6, 0, 0, 0])
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", head) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
 
 
@@ -1217,11 +1219,36 @@ def flood_fill(px, x, y, col):
     done, todo = [], [(x, y)]
     while todo:
         i, j = todo.pop()
-        if 0 <= i < 64 and 0 <= j < 64 and px[j][i] == old:
+        if 0 <= i < 64 and 0 <= j < len(px) and px[j][i] == old:
             px[j][i] = col
             done.append((i, j))
             todo += [(i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)]
     return done
+
+
+CAPE_API = "https://api.minecraftservices.com/minecraft/profile/capes/active"
+
+
+def account_capes(token):
+    p = get_json("https://api.minecraftservices.com/minecraft/profile", {"Authorization": "Bearer " + token})
+    return p.get("capes", [])
+
+
+def set_cape(token, cape_id):
+    """Shows the given cape on the account, or hides it when cape_id is None. Returns the new cape list."""
+    h = dict(UA)
+    h["Authorization"] = "Bearer " + token
+    body = None
+    if cape_id:
+        h["Content-Type"] = "application/json"
+        body = json.dumps({"capeId": cape_id}).encode()
+    req = urllib.request.Request(CAPE_API, body, h, method="PUT" if cape_id else "DELETE")
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            r.read()
+    except urllib.error.HTTPError as e:
+        raise RuntimeError("Mojang refused the change (HTTP %d). Try signing in again." % e.code)
+    return account_capes(token)
 
 
 def upload_skin(token, png, slim):
@@ -2129,7 +2156,16 @@ class App:
     # ── skin editor
     def page_skin(self, p):
         T, Z = self.T, 6
-        self.header(p, "Skin", "paint your own skin")
+        self.header(p, "Skin", "skins and capes")
+        tab = self.cfg.get("skin_tab", "Skin")
+        tabs = tk.Frame(p, bg=T["bg"])
+        tabs.pack(fill="x", pady=(0, 8))
+        for n in ("Skin", "Cape"):
+            Pill(tabs, T, n, lambda n=n: (self.set_cfg("skin_tab", n), self.show("Skin")), height=30, width=120,
+                 active=n == tab).pack(side="left", padx=(0, 6))
+        if tab == "Cape":
+            self.cape_editor(p)
+            return
         saved = ROOT / "skin.png"
         if getattr(self, "skin_px", None) is None:
             try:
@@ -2337,6 +2373,98 @@ class App:
             Pill(side, T, text, cmd, height=28, filled=text == "Save Skin").pack(fill="x", padx=2, pady=2)
         status.pack(fill="x", pady=(6, 0))
         draw_preview()
+
+    # ── capes (only the ones the account owns)
+    def cape_editor(self, p):
+        T, Z = self.T, 5
+        status = tk.Label(p, text="", bg=T["bg"], fg=T["dim"], font=(FONT, 10), anchor="w", justify="left",
+                          wraplength=560)
+
+        def say(t):
+            try:
+                status.configure(text=t)
+            except tk.TclError:
+                pass
+
+        if self.cfg["account"].get("type") != "ms":
+            say("Sign in with Microsoft on the Account page to see your capes.")
+            status.pack(fill="x")
+            return
+
+        def run(job):
+            self.cape_busy = True
+
+            def done(result, error):
+                self.cape_busy = False
+                if error:
+                    self.cape_error = error
+                else:
+                    self.cape_list, self.cape_error = result, ""
+                if self.page == "Skin" and self.cfg.get("skin_tab") == "Cape":
+                    self.show("Skin")
+
+            def work():
+                try:
+                    token = auth_for_launch(self.cfg, self.core.log)[2]
+                    found = []
+                    for c in job(token):
+                        try:
+                            px = png_read(http_get(c["url"].replace("http://", "https://", 1)), cape=True)
+                        except Exception:
+                            px = None   # no picture, the cape can still be picked
+                        found.append(dict(c, px=px))
+                    self.q.put(("call", lambda: done(found, "")))
+                except Exception as e:
+                    msg = "Failed: %s" % e
+                    self.q.put(("call", lambda: done(None, msg)))
+
+            threading.Thread(target=work, daemon=True).start()
+
+        def refresh():
+            if not getattr(self, "cape_busy", False):
+                self.cape_error = ""
+                say("Loading your capes…")
+                run(account_capes)
+
+        def wear(cape_id):
+            if not getattr(self, "cape_busy", False):
+                say("Changing your cape…")
+                run(lambda token: set_cape(token, cape_id))
+
+        owner = self.cfg["account"].get("uuid")
+        if getattr(self, "cape_owner", None) != owner:   # signed in as someone else: forget the old list
+            self.cape_owner, self.cape_list, self.cape_error = owner, None, ""
+        capes = getattr(self, "cape_list", None)
+        if capes:
+            grid = tk.Frame(p, bg=T["bg"])
+            grid.pack(anchor="w")
+            worn = any(c.get("state") == "ACTIVE" for c in capes)
+            cards = [(c.get("alias") or "Cape", c["id"], c.get("px"), c.get("state") == "ACTIVE") for c in capes]
+            cards.append(("No cape", None, None, not worn))
+            for i, (label, cape_id, px, on) in enumerate(cards):
+                card = tk.Frame(grid, bg=T["bg"])
+                card.grid(row=i // 4, column=i % 4, padx=(0, 10), pady=(0, 8), sticky="n")
+                pic = tk.Canvas(card, width=10 * Z, height=16 * Z, bg=T["card"], highlightthickness=0)
+                pic.pack(pady=(0, 3))
+                if px:
+                    for y in range(16):
+                        for x in range(10):
+                            c = px[1 + y][1 + x]
+                            if c[3]:
+                                pic.create_rectangle(x * Z, y * Z, x * Z + Z, y * Z + Z, width=0,
+                                                     fill="#%02x%02x%02x" % c[:3])
+                Pill(card, T, label, lambda c=cape_id: wear(c), height=28, width=130, active=on).pack()
+        elif capes is not None:
+            say("This account doesn't own any capes.")
+
+        Pill(p, T, "Refresh capes", refresh, height=30).pack(fill="x", pady=(4, 6))
+        status.pack(fill="x")
+        if getattr(self, "cape_error", ""):
+            say(self.cape_error)
+        elif getattr(self, "cape_busy", False):
+            say("Loading your capes…")
+        elif capes is None:
+            refresh()
 
     def page_appearance(self, p):
         T = self.T
