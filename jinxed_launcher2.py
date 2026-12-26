@@ -242,6 +242,25 @@ def install_shortcut():
 
 # ───────────────────────── config / http helpers ─────────────────────────
 
+# The three HTML buttons. The owner sets them while running this .py file, and the release build
+# bundles the same file, so people who download a release can open them but not change them.
+HTML_FILE = Path(__file__).with_name("html_buttons.json")
+HTML_EDITABLE = not getattr(sys, "frozen", False)
+
+
+def load_html_buttons():
+    try:
+        data = json.loads(HTML_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = []
+    buttons = []
+    for i in range(3):
+        d = data[i] if isinstance(data, list) and i < len(data) and isinstance(data[i], dict) else {}
+        buttons.append({"name": str(d.get("name") or "Option %d" % (i + 1)), "html": str(d.get("html") or ""),
+                        "file": str(d.get("file") or "")})
+    return buttons
+
+
 def load_cfg():
     cfg = json.loads(json.dumps(DEFAULT_CFG))
     try:
@@ -1319,6 +1338,20 @@ class App:
         bt.pack(fill="x", pady=(0, 6))
         for text, cmd in (("Copy log", self.copy_log), ("Open logs folder", lambda: self.open_path(GAME / "logs"))):
             Pill(bt, T, text, cmd, height=30).pack(side="left", fill="x", expand=True, padx=3)
+        buttons = load_html_buttons()
+        sel = self.cfg.get("html_sel", 0)
+        sel = sel if sel in (0, 1, 2) else 0
+        tg = tk.Frame(p, bg=T["bg"])
+        tg.pack(fill="x", pady=(0, 4))
+        for i, b in enumerate(buttons):
+            Pill(tg, T, b["name"], lambda i=i: (self.set_cfg("html_sel", i), self.show("Play")),
+                 active=i == sel, height=30).pack(side="left", fill="x", expand=True, padx=3)
+        hr = tk.Frame(p, bg=T["bg"])
+        hr.pack(fill="x", pady=(0, 6))
+        if HTML_EDITABLE:
+            Pill(hr, T, "Edit", lambda: self.html_window(sel), height=34, width=90).pack(side="right", padx=3)
+        Pill(hr, T, "Open " + buttons[sel]["name"], lambda: self.run_html(sel), height=34).pack(
+            side="left", fill="x", expand=True, padx=3)
         hide = self.cfg.get("hide_logs", False)
         hd = tk.Label(p, text="▸ Logs (click to show)" if hide else "▾ Logs (click to collapse)", bg=T["bg"],
                       fg=T["accent"], font=(FONT, 10), cursor="hand2", anchor="w")
@@ -2052,6 +2085,85 @@ class App:
     def open_path(self, path):
         Path(path).mkdir(parents=True, exist_ok=True)
         subprocess.Popen(["xdg-open", str(path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    # ── custom HTML
+    def run_html(self, i):
+        """Open the HTML of button i in the web browser."""
+        html = load_html_buttons()[i]["html"]
+        if not html.strip():
+            if HTML_EDITABLE:
+                self.html_window(i)
+            else:
+                messagebox.showinfo("Jinxed Launcher", "Nothing has been added to this option yet.")
+            return
+        try:
+            page = ROOT / "html" / ("option%d.html" % (i + 1))
+            page.parent.mkdir(parents=True, exist_ok=True)
+            page.write_text(html, encoding="utf-8")
+            self.open_in_browser(page)
+        except Exception as e:
+            messagebox.showerror("Jinxed Launcher", "Could not open it: %s" % e)
+
+    def html_window(self, i):
+        """Owner only: set the name of button i and choose its HTML file."""
+        if not HTML_EDITABLE:
+            return
+        T = self.T
+        current = load_html_buttons()[i]
+        chosen = {"html": current["html"], "file": current["file"]}
+        win = tk.Toplevel(self.root)
+        win.title("Edit option %d" % (i + 1))
+        win.geometry("520x220")
+        win.configure(bg=T["bg"])
+        top = tk.Frame(win, bg=T["bg"])
+        top.pack(fill="x", padx=12, pady=(14, 8))
+        tk.Label(top, text="Button name", bg=T["bg"], fg=T["text"], font=(FONT, 10)).pack(side="left")
+        name = self.entry(top, current["name"])
+        name.pack(side="right", ipady=4)
+        have = current["file"] or ("saved HTML" if current["html"] else "none yet")
+        status = tk.Label(win, text="HTML file: %s" % have, bg=T["bg"], fg=T["dim"], font=(FONT, 10), anchor="w")
+        status.pack(fill="x", padx=12, pady=(0, 8))
+
+        def choose():
+            path = filedialog.askopenfilename(parent=win, title="Choose an HTML file",
+                                              filetypes=[("HTML files", "*.html *.htm"), ("All files", "*")])
+            if not path:
+                return
+            try:
+                text = Path(path).read_text(encoding="utf-8", errors="replace")
+            except OSError as e:
+                status.config(text="Could not read that file: %s" % e)
+                return
+            chosen["html"], chosen["file"] = text, Path(path).name
+            status.config(text="HTML file: %s  (press Save)" % chosen["file"])
+
+        def save():
+            buttons = load_html_buttons()
+            buttons[i] = {"name": name.get().strip()[:30] or "Option %d" % (i + 1),
+                          "html": chosen["html"], "file": chosen["file"]}
+            try:
+                HTML_FILE.write_text(json.dumps(buttons, indent=2), encoding="utf-8")
+            except OSError as e:
+                status.config(text="Could not save: %s" % e)
+                return
+            win.destroy()
+            if self.page == "Play":
+                self.show("Play")
+
+        Pill(win, T, "Choose HTML file", choose, height=36).pack(fill="x", padx=9, pady=4)
+        Pill(win, T, "Save", save, filled=True, height=36).pack(fill="x", padx=9, pady=4)
+
+    def open_in_browser(self, path):
+        if sys.platform.startswith("linux"):
+            env = dict(os.environ)
+            if getattr(sys, "frozen", False):   # release build: don't hand its bundled libraries to the browser
+                orig = env.pop("LD_LIBRARY_PATH_ORIG", None)
+                env.pop("LD_LIBRARY_PATH", None)
+                if orig is not None:
+                    env["LD_LIBRARY_PATH"] = orig
+            subprocess.Popen(["xdg-open", str(path)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        elif not webbrowser.open(path.as_uri()):
+            raise RuntimeError("no web browser found")
 
     # ── play flow
     def play(self):
